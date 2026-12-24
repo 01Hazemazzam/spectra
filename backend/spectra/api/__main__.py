@@ -40,7 +40,14 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=0, help="0 lets the system choose")
     parser.add_argument("--parent-pid", type=int)
     parser.add_argument("--workers", type=int, help="Processes for long studies")
+    parser.add_argument("--self-check", action="store_true", help="Test this installation")
     args = parser.parse_args()
+    if args.self_check:
+        from ..selfcheck import run
+
+        report = run()
+        print(json.dumps(report, indent=2))
+        return 0 if report["ok"] else 1
     token = os.environ.pop("SPECTRA_TOKEN", "")
     if len(token) < 16:
         print("Set SPECTRA_TOKEN to at least 16 characters.", file=sys.stderr)

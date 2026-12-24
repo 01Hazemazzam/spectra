@@ -77,13 +77,14 @@ def test_display_reduction_keeps_extremes():
     assert max_columns(y[None, :], 100).max() == 70
 
 
+# Set this to build/engine/spectra-engine/spectra-engine.exe to test the packaged program instead.
+PACKAGED = os.environ.get("SPECTRA_ENGINE_EXE")
+ENGINE = [PACKAGED] if PACKAGED else [sys.executable, "-m", "spectra.api"]
+
+
 def start_engine(*args):
     env = {**os.environ, "SPECTRA_TOKEN": TOKEN}
-    p = subprocess.Popen(
-        [sys.executable, "-m", "spectra.api", "--workers", "2", *args],
-        stdout=subprocess.PIPE,
-        env=env,
-    )
+    p = subprocess.Popen([*ENGINE, "--workers", "2", *args], stdout=subprocess.PIPE, env=env)
     port = json.loads(p.stdout.readline())["port"]
     return p, httpx.Client(base_url=f"http://127.0.0.1:{port}", headers=AUTH, timeout=20)
 
@@ -117,7 +118,11 @@ def test_engine_ends_with_its_parent():
 
 def test_token_is_required_to_start():
     env = {k: v for k, v in os.environ.items() if k != "SPECTRA_TOKEN"}
-    p = subprocess.run(
-        [sys.executable, "-m", "spectra.api"], env=env, capture_output=True, timeout=30
-    )
+    p = subprocess.run(ENGINE, env=env, capture_output=True, timeout=30)
     assert p.returncode == 2
+
+
+def test_self_check():
+    p = subprocess.run([*ENGINE, "--self-check"], capture_output=True, timeout=90)
+    report = json.loads(p.stdout)
+    assert p.returncode == 0 and report["ok"], report
