@@ -20,10 +20,10 @@ A box is ticked only when the code exists **and** its tests pass.
 - [x] Tests
 
 ## Phase 4: digital communication
-- [ ] BPSK, QPSK, 8PSK, 16-QAM, 64-QAM, ASK, FSK; Gray maps, demapping, RRC, eye diagram data
-- [ ] AWGN, Rayleigh, Rician, multipath, CFO, phase offset, phase noise, timing offset, narrowband, broadband and impulsive interference
-- [ ] BER, SER, EVM, MSE, SNR, SINR; exact reference curves
-- [ ] Tests
+- [x] BPSK, QPSK, 8PSK, 16-QAM, 64-QAM, ASK, FSK; Gray maps, demapping, RRC, eye diagram data
+- [x] AWGN, Rayleigh, Rician, multipath, CFO, phase offset, phase noise, timing offset, narrowband, broadband and impulsive interference
+- [x] BER, SER, EVM, MSE, SNR, SINR; exact reference curves
+- [x] Tests
 
 ## Phase 5: advanced DSP
 - [ ] Energy detection, CFAR, adaptive noise floor, frequency occupancy, ROC
