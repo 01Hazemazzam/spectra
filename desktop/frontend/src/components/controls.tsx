@@ -1,0 +1,165 @@
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { parseSi, si } from "../services/units";
+
+const box =
+  "h-6 min-w-0 rounded-control border border-line bg-raised px-1.5 text-ink hover:border-ink-3 disabled:opacity-40";
+
+type NumberProps = {
+  label: string;
+  value: number;
+  unit?: string;
+  min?: number;
+  max?: number;
+  step?: number;
+  onChange: (value: number) => void;
+  /** bezel: looks like printed text on the instrument until it is touched. */
+  look?: "field" | "bezel";
+  format?: (value: number) => string;
+};
+
+/** Accepts engineering notation such as "200k" or "1.5 MHz". Arrow keys step, Esc restores. */
+export function NumberField({ label, value, unit = "", min = -Infinity, max = Infinity, step, onChange, look = "field", format }: NumberProps) {
+  const show = format ?? ((v: number) => si(v, unit, undefined, 7));
+  const [draft, setDraft] = useState<string | null>(null);
+  const [wrong, setWrong] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  const text = draft ?? show(value);
+
+  const apply = (next: number) => {
+    const limited = Math.min(Math.max(next, min), max);
+    if (limited !== value) onChange(limited);
+  };
+  const commit = () => {
+    if (draft === null) return;
+    const parsed = parseSi(draft, unit);
+    setDraft(null);
+    setWrong(parsed === null);
+    if (parsed !== null) apply(parsed);
+  };
+  useEffect(() => {
+    if (!wrong) return;
+    const timer = setTimeout(() => setWrong(false), 1600);
+    return () => clearTimeout(timer);
+  }, [wrong]);
+
+  return (
+    <input
+      ref={input}
+      aria-label={label}
+      aria-invalid={wrong}
+      title={wrong ? `Not a number. Try ${show(value)}` : undefined}
+      className={`reading text-right ${wrong ? "!border-critical" : ""} ${
+        look === "bezel"
+          ? "h-5 rounded-control border border-transparent border-b-line bg-transparent px-1 text-ink hover:border-ink-3 focus:bg-raised"
+          : `${box} w-full`
+      }`}
+      style={look === "bezel" ? { width: `${Math.max(text.length, 5) + 2}ch` } : undefined}
+      value={text}
+      spellCheck={false}
+      onChange={(e) => setDraft(e.target.value)}
+      onFocus={(e) => e.target.select()}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") {
+          commit();
+          requestAnimationFrame(() => input.current?.select());
+        } else if (e.key === "Escape") {
+          setDraft(null);
+          input.current?.blur();
+        } else if ((e.key === "ArrowUp" || e.key === "ArrowDown") && step) {
+          e.preventDefault();
+          apply(value + (e.key === "ArrowUp" ? step : -step) * (e.shiftKey ? 10 : 1));
+        }
+      }}
+    />
+  );
+}
+
+type Option<T> = { value: T; label: string };
+
+export function Select<T extends string | number>({ label, value, options, onChange }: {
+  label: string; value: T; options: readonly Option<T>[]; onChange: (value: T) => void;
+}) {
+  return (
+    <select
+      aria-label={label}
+      className={`${box} w-full cursor-pointer`}
+      value={String(value)}
+      onChange={(e) => onChange(options.find((o) => String(o.value) === e.target.value)!.value)}
+    >
+      {options.map((o) => (
+        <option key={String(o.value)} value={String(o.value)}>{o.label}</option>
+      ))}
+    </select>
+  );
+}
+
+export function Segmented<T extends string>({ label, value, options, onChange }: {
+  label: string; value: T; options: readonly Option<T>[]; onChange: (value: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex h-6 overflow-hidden rounded-control border border-line">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={o.value === value}
+          className={`flex-1 px-2 text-[12px] ${o.value === value ? "bg-ink text-chassis" : "bg-raised text-ink-2 hover:text-ink"}`}
+          onClick={() => onChange(o.value)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex h-6 cursor-pointer items-center gap-2 text-ink-2 hover:text-ink">
+      <input type="checkbox" className="size-3.5 accent-ink" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      {label}
+    </label>
+  );
+}
+
+export function Button({ children, onClick, strong, disabled, title }: {
+  children: ReactNode; onClick: () => void; strong?: boolean; disabled?: boolean; title?: string;
+}) {
+  return (
+    <button
+      type="button"
+      title={title}
+      disabled={disabled}
+      onClick={onClick}
+      className={`h-6 rounded-control border px-2.5 text-[12.5px] whitespace-nowrap disabled:opacity-40 ${
+        strong ? "border-ink bg-ink font-semibold text-chassis" : "border-line bg-raised text-ink enabled:hover:border-ink-3"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  const id = useId();
+  return (
+    <section aria-labelledby={id} className="border-b border-line px-3 py-2.5">
+      <div className="mb-1.5 flex h-6 items-center justify-between">
+        <h2 id={id} className="text-[13.5px] font-semibold text-ink">{title}</h2>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+export function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="mb-1 grid grid-cols-[88px_1fr] items-center gap-2">
+      <span className="text-ink-2">{label}</span>
+      {children}
+    </div>
+  );
+}

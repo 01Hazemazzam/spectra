@@ -21,7 +21,7 @@ from .modulation import (
 )
 from .signals import Component, SignalSpec, generate
 
-_SPAN = 16
+_SPAN = 40  # pulse length in symbols; a shorter pulse has visible side lobes in the spectrum
 
 
 class Carrier(BaseModel):

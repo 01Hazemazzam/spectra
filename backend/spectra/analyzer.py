@@ -35,6 +35,7 @@ class AnalyzerSettings(BaseModel):
     center: float | None = Field(None, description="Hz; None = middle of the band")
     span: float | None = Field(None, gt=0, description="Hz; None = whole band")
     peak_threshold_db: float = Field(12.0, ge=3, le=100)
+    peak_excursion_db: float = Field(6.0, ge=0, le=60)
     max_peaks: int = Field(8, ge=0, le=50)
     occupied_fraction: float = Field(0.99, gt=0.1, lt=1)
     waterfall_rows: int = Field(1, ge=0, le=512)
@@ -127,7 +128,7 @@ def measure(scene: Scene, s: AnalyzerSettings, sweep: int = 0) -> Measurement:
         )
         noise = noise_floor(shown)
         if s.max_peaks:
-            peaks = find_peaks(shown, s.peak_threshold_db, s.max_peaks)
+            peaks = find_peaks(shown, s.peak_threshold_db, s.max_peaks, s.peak_excursion_db)
         if np.max(shown.psd) > 4 * noise:
             occupied = occupied_bandwidth(shown, s.occupied_fraction, noise)
     waterfall = None

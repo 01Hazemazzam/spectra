@@ -9,6 +9,7 @@ from scipy import signal as ss
 from scipy import stats
 
 from ..core import ParameterError, db
+from ..core.types import DB_FLOOR
 from .estimate import Spectrum
 from .windows import get_window
 
@@ -90,16 +91,20 @@ def _interpolate(s: Spectrum, a: float, b: float, c: float) -> tuple[float, floa
     return delta, b - float(np.interp(delta, true, loss))
 
 
-def find_peaks(s: Spectrum, threshold_db: float = 12.0, max_peaks: int = 10) -> list[Peak]:
+def find_peaks(
+    s: Spectrum, threshold_db: float = 12.0, max_peaks: int = 10, excursion_db: float = 0.0
+) -> list[Peak]:
     """Strongest tones at least `threshold_db` above the noise floor, strongest first.
 
     Maxima that the side lobes of a stronger peak can explain are rejected (3 dB margin).
+    `excursion_db`: the level must fall by this much on both sides before a higher point follows.
+    It keeps the ripple on top of a modulated carrier from counting as many peaks.
     """
     floor = noise_floor(s) * s.enbw_hz
     level = db(s.power)
-    padded = np.concatenate(([-np.inf], level, [-np.inf]))
+    padded = np.concatenate(([DB_FLOOR], level, [DB_FLOOR]))
     limit = db(floor) + threshold_db
-    candidates = ss.find_peaks(padded, height=float(limit))[0] - 1
+    candidates = ss.find_peaks(padded, height=float(limit), prominence=excursion_db)[0] - 1
     order = candidates[np.argsort(level[candidates])[::-1]]
     found: list[Peak] = []
     for i in order:

@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* Colour belongs to the signal. The chassis is neutral graphite; a selected control is inverted
+   (light on dark), so amber, blue, rose and violet only ever mean "trace 1 … 4". */
+@theme {
+  --font-label: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+  --font-reading: "B612", "Consolas", sans-serif;
+  --color-chassis: var(--chassis);
+  --color-screen: var(--screen);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-good: var(--good);
+  --color-critical: var(--critical);
+  --color-trace-1: var(--trace-1);
+  --color-trace-2: var(--trace-2);
+  --color-trace-3: var(--trace-3);
+  --color-trace-4: var(--trace-4);
+  --radius-control: 3px;
+}
+
+:root {
+  --chassis: #1c1e20;
+  --screen: #121416;
+  --raised: #282b2e;
+  --line: #373b3f;
+  --grid: #24272a;
+  --ink: #e8e6e1;
+  --ink-2: #b0b3b4;
+  --ink-3: #8b9093;
+  --good: #35b34a;
+  --critical: #ef6464;
+  --trace-1: #c98500;
+  --trace-2: #3987e5;
+  --trace-3: #d55181;
+  --trace-4: #9085e9;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --chassis: #e3e4e2;
+  --screen: #fafaf8;
+  --raised: #f5f5f3;
+  --line: #c3c6c4;
+  --grid: #e6e7e4;
+  --ink: #1c1e20;
+  --ink-2: #474c4f;
+  --ink-3: #5f6467;
+  --good: #00700f;
+  --critical: #b3261e;
+  --trace-1: #9a6b00;
+  --trace-2: #2a78d6;
+  --trace-3: #c23a72;
+  --trace-4: #6a4ce2;
+  color-scheme: light;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--chassis);
+    color: var(--ink);
+    font: 500 13px/1.35 var(--font-label);
+    letter-spacing: 0.01em;
+    overflow: hidden;
+    user-select: none;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+  input,
+  select,
+  button {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+}
+
+.reading {
+  font-family: var(--font-reading);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

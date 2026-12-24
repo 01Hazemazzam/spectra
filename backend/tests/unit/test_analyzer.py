@@ -65,6 +65,24 @@ def test_occupied_bandwidth_of_a_carrier():
     assert db(m.span_power) == pytest.approx(db(m.total_power), abs=0.1)
 
 
+def test_ripple_on_a_carrier_is_one_peak():
+    scene = Scene(
+        components=[NOISE, Component(kind="cosine", frequency=3e5, amplitude=0.01)],
+        carriers=[Carrier(frequency=-2e5, sps=8)],
+    )
+
+    def peaks(excursion):
+        settings = AnalyzerSettings(peak_excursion_db=excursion, max_peaks=50)
+        return [p.frequency for p in measure(scene, settings).peaks]
+
+    def on_carrier(found):
+        return sum(abs(f + 2e5) < 60e3 for f in found)
+
+    assert on_carrier(peaks(0)) > 5  # ripple fills the list and hides the weaker tone
+    assert on_carrier(peaks(9)) == 1
+    assert min(abs(f - 3e5) for f in peaks(9)) < 50
+
+
 def test_waterfall_rows():
     m = measure(Scene(components=[NOISE]), AnalyzerSettings(averages=32, waterfall_rows=8))
     assert m.waterfall.shape == (8, m.freqs.size)
