@@ -5,6 +5,9 @@ started in advance but not needed are thrown away. The result is therefore the s
 of workers.
 """
 
+import multiprocessing
+import os
+import threading
 from collections import deque
 from collections.abc import Callable
 from concurrent.futures import Executor, ProcessPoolExecutor
@@ -27,12 +30,20 @@ def chunk_seed(seed: int, point: int, chunk: int) -> np.random.SeedSequence:
     return np.random.SeedSequence(seed, spawn_key=(point, chunk))
 
 
-def _limit_threads() -> None:
+def _end_with_parent() -> None:
+    multiprocessing.parent_process().join()
+    os._exit(1)
+
+
+def _start_worker() -> None:
     threadpool_limits(1)
+    # A worker holds both ends of its work queue, so it would wait forever for work from an engine
+    # that was killed.
+    threading.Thread(target=_end_with_parent, daemon=True).start()
 
 
 def worker_pool(workers: int) -> ProcessPoolExecutor:
-    return ProcessPoolExecutor(workers, initializer=_limit_threads)
+    return ProcessPoolExecutor(workers, initializer=_start_worker)
 
 
 def run_points[T: Tally](

@@ -4,8 +4,17 @@ Updated at the end of every phase. Read this first, then `theory/CONVENTIONS.md`
 
 - Branch: `build/engine`. `main` has only the planning documents.
 - Run the tests: `uv run pytest`. Lint: `uv run ruff check backend`.
-- Phases 1–6 (the whole DSP engine) are written and tested. No API, no user interface and no
-  desktop program exist yet.
+- Phases 1–6 (the whole DSP engine) are written and tested. Phase 7 has started: the local API,
+  background jobs and the Spectrum Analyzer screen work. The other 12 workspaces, the experiment
+  store, reports, the desktop shell and the installer do not exist yet.
+- See it: `cd desktop/frontend && npm run dev`, then http://127.0.0.1:5173. This starts the engine too.
+
+## Memory: read this before starting processes
+
+`spectra/__init__.py` limits OpenBLAS to one thread **before NumPy loads**. Without that every
+process reserves more than 1 GB, and 12 workers brought down other programs on the development
+computer (2026-12-24). Import `spectra` before `numpy` in every entry point and script. A test
+(`test_processes_stay_small`) guards it. Tests use two workers (`--workers 2`).
 
 ## Map of the engine (`backend/spectra`)
 
@@ -22,12 +31,26 @@ Updated at the end of every phase. Read this first, then `theory/CONVENTIONS.md`
 | `classification` | `ClassifierSpec`, `train_classifier` |
 | `receiver` | `transmit`, `receive`, `ReceiverConfig` |
 | `experiments` | `run_ber`, `run_roc`, `run_link`, `run_link_ber`, `worker_pool` |
+| `experiments.catalog` | `STUDIES`: every long study by name, as used by jobs and experiments |
+| `jobs` | `JobManager`: one study at a time in the background, worker processes, cancel |
+| `scene`, `analyzer` | what the live analyser measures, and the measurement |
+| `api` | `create_app`; `/spectrum/sweep`, `/jobs`, `/health`, `/shutdown` |
 
 All `*Spec` and `*Config` classes are Pydantic models: they validate, explain errors in plain
 words, and go straight to JSON for the API and the experiment records.
 
-## Next: Phase 7
+## Map of the interface (`desktop/frontend/src`)
 
-1. Install Rust and the Microsoft C++ Build Tools (needs the owner's approval).
-2. Prove a minimal Tauri window that starts and stops the packaged engine.
-3. API layer, then one Spectrum Analyzer mockup for approval, then the other workspaces.
+- `components/controls.tsx`: every input. `NumberField` reads "1.5 MHz"; `look="bezel"` is for the
+  borders of a screen.
+- `visualizations/Plot.tsx`, `theme.ts`: the only place that touches Plotly. `savePlot` exports PNG.
+- `stores/`: one Zustand store per workspace. `modules/<workspace>/`: its screen.
+- Colour belongs to signals only (traces 1–4). Selected controls are inverted. Text stays ink.
+
+## Next in Phase 7
+
+1. API endpoints for the remaining modules.
+2. Page registry, job store with progress and cancel, shared plot frame.
+3. The other workspaces, in batches.
+4. Packaged engine (PyInstaller, onedir), then Tauri. Rust and the Microsoft C++ Build Tools are
+   not installed; that needs the owner's approval.

@@ -38,12 +38,13 @@ A box is ticked only when the code exists **and** its tests pass.
 - [x] Tests, including "the receiver never sees the answer"
 
 ## Phase 7: desktop application
-- [ ] API, jobs, progress, cancel, downsampling
+- [x] API foundation: token, errors, display reduction, background jobs with progress, partial curves and cancel
+- [ ] API endpoints for the other workspaces
 - [ ] Minimal Tauri + packaged engine start/stop proof
-- [ ] Spectrum Analyzer design approved from a mockup
+- [ ] Spectrum Analyzer design approved by the owner (built and reviewed once; screenshots sent, no answer yet)
 - [ ] 13 workspaces: Overview, Signal Generator, Spectrum Analyzer, Modulation, Filter Designer, Channel Simulator, Signal Detection, Adaptive Filtering, Receiver, Performance, Experiments, Documentation, Settings
 - [ ] Top bar: workspace, status, sampling rate, experiment, engine state, theme
-- [ ] Analyzer: spans, centre, scale, averaging, zoom, pan, markers, cursors, overlays, linear/dB, data export
+- [x] Analyzer: spans, centre, scale, averaging, zoom, pan, markers, cursors, overlays, linear/dB, CSV and image export
 - [ ] 14 reusable plots with units, legends, tooltips, export
 
 ## Phase 8: research and validation

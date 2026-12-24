@@ -17,6 +17,7 @@ import psutil
 import uvicorn
 
 from .. import __version__
+from ..jobs import end_child_processes
 from .app import create_app
 
 
@@ -29,6 +30,7 @@ def _watch_parent(pid: int, stop) -> None:
     while parent.is_running():  # also false when the pid was reused by another program
         time.sleep(1.0)
     stop()
+    end_child_processes()
     time.sleep(5.0)
     os._exit(0)  # a long computation is still holding the server
 
@@ -37,6 +39,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(prog="spectra-engine")
     parser.add_argument("--port", type=int, default=0, help="0 lets the system choose")
     parser.add_argument("--parent-pid", type=int)
+    parser.add_argument("--workers", type=int, help="Processes for long studies")
     args = parser.parse_args()
     token = os.environ.pop("SPECTRA_TOKEN", "")
     if len(token) < 16:
@@ -48,7 +51,8 @@ def main() -> int:
     def stop() -> None:
         server.should_exit = True
 
-    config = uvicorn.Config(create_app(token, stop), log_level="warning", access_log=False)
+    app = create_app(token, stop, args.workers)
+    config = uvicorn.Config(app, log_level="warning", access_log=False, timeout_graceful_shutdown=2)
     server = uvicorn.Server(config)
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", args.port))

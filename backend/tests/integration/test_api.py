@@ -80,7 +80,9 @@ def test_display_reduction_keeps_extremes():
 def start_engine(*args):
     env = {**os.environ, "SPECTRA_TOKEN": TOKEN}
     p = subprocess.Popen(
-        [sys.executable, "-m", "spectra.api", *args], stdout=subprocess.PIPE, env=env
+        [sys.executable, "-m", "spectra.api", "--workers", "2", *args],
+        stdout=subprocess.PIPE,
+        env=env,
     )
     port = json.loads(p.stdout.readline())["port"]
     return p, httpx.Client(base_url=f"http://127.0.0.1:{port}", headers=AUTH, timeout=20)

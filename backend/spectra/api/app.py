@@ -11,10 +11,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .. import __version__
 from ..core import SpectraError, get_max_samples
-from . import spectrum
+from ..jobs import JobManager
+from . import jobs, spectrum
 
 TAURI_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"]
 
@@ -30,20 +32,32 @@ def _readable(errors: list[dict]) -> list[dict]:
     ]
 
 
-def create_app(token: str, shutdown: Callable[[], None] = lambda: None) -> FastAPI:
+class TokenRequired:
+    """Plain ASGI, so progress streams pass through without buffering."""
+
+    def __init__(self, app: ASGIApp, token: str) -> None:
+        self.app, self.token = app, token.encode()
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http":
+            given = dict(scope["headers"]).get(b"x-spectra-token", b"")
+            if not hmac.compare_digest(given, self.token):
+                answer = JSONResponse({"error": {"message": "Wrong or missing token."}}, 401)
+                return await answer(scope, receive, send)
+        await self.app(scope, receive, send)
+
+
+def create_app(
+    token: str, shutdown: Callable[[], None] = lambda: None, workers: int | None = None
+) -> FastAPI:
     if len(token) < 16:
         raise ValueError("The access token must have at least 16 characters.")
     app = FastAPI(title="SPECTRA engine", version=__version__, docs_url=None, redoc_url=None,
                   openapi_url=None)  # fmt: skip
+    app.state.jobs = JobManager(workers)
     started = time.monotonic()
 
-    @app.middleware("http")
-    async def require_token(request: Request, call_next):
-        given = request.headers.get("x-spectra-token", "")
-        if not hmac.compare_digest(given.encode(), token.encode()):
-            return JSONResponse({"error": {"message": "Wrong or missing token."}}, 401)
-        return await call_next(request)
-
+    app.add_middleware(TokenRequired, token=token)
     # Added after the token check, so they run before it: a preflight request carries no token.
     app.add_middleware(
         CORSMiddleware, allow_origins=TAURI_ORIGINS, allow_methods=["GET", "POST", "DELETE"],
@@ -79,8 +93,10 @@ def create_app(token: str, shutdown: Callable[[], None] = lambda: None) -> FastA
 
     @app.post("/shutdown")
     def stop() -> dict:
+        app.state.jobs.close()
         shutdown()
         return {"status": "stopping"}
 
-    app.include_router(spectrum.router)
+    for part in (spectrum, jobs):
+        app.include_router(part.router)
     return app
