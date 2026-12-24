@@ -3,16 +3,18 @@ import { useEffect, useRef } from "react";
 
 type Figure = HTMLElement & { data: object[]; layout: object };
 
-/** Save the plot with this name as a PNG at twice the screen resolution, on the screen's own background. */
-export async function savePlot(name: string, file: string): Promise<void> {
+/** The plot with this name as a PNG at twice the screen resolution, on the screen's own background. */
+export async function plotImage(name: string): Promise<Blob> {
   const el = document.querySelector<Figure>(`[data-plot="${name}"]`);
-  if (!el) return;
+  if (!el) throw new Error("This plot is not on the screen.");
   const background = getComputedStyle(document.documentElement).getPropertyValue("--screen").trim();
   const { width, height } = el.getBoundingClientRect();
-  await Plotly.downloadImage(
+  const uri = await Plotly.toImage(
     { data: el.data, layout: { ...el.layout, paper_bgcolor: background } },
-    { format: "png", width, height, scale: 2, filename: file },
+    { format: "png", width, height, scale: 2 },
   );
+  const bytes = Uint8Array.from(atob(uri.slice(uri.indexOf(",") + 1)), (c) => c.charCodeAt(0));
+  return new Blob([bytes], { type: "image/png" });
 }
 
 type Props = {

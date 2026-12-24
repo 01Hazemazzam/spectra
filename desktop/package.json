@@ -1,0 +1,13 @@
+{
+  "name": "spectra-desktop",
+  "private": true,
+  "version": "0.1.0",
+  "scripts": {
+    "tauri": "tauri",
+    "app": "tauri build --no-bundle",
+    "installer": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1"
+  }
+}

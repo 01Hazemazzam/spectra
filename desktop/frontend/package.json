@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/b612": "^5.3.1",
     "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@tauri-apps/api": "^2.13.0",
     "plotly.js-cartesian-dist-min": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

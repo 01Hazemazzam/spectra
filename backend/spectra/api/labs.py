@@ -81,6 +81,7 @@ def encode(value: Any, max_points: int, limits: tuple[float, float] | None = Non
             series.append({"name": name, "x": pack(sx, "<f8"), "y": pack(sy)})
         return {
             "type": "lines", "series": series, "shape": value.shape, "points": int(value.x.size),
+            "x_range": [float(value.x[0]), float(value.x[-1])],
             "x_name": value.x_name, "x_unit": value.x_unit,
             "y_name": value.y_name, "y_unit": value.y_unit,
         }  # fmt: skip

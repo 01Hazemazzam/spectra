@@ -47,13 +47,29 @@ export function ticks(low: number, high: number, count = 10): number[] {
   return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step || 0);
 }
 
+/** Units that take a prefix (kHz, µs). Decibels, samples, symbols and bare numbers do not. */
+export const prefixed = (unit: string): boolean => ["Hz", "s", "Bd", "bit/s"].includes(unit);
+
 /** Ticks with one prefix for the whole axis: bare numbers, and the unit for the title. */
 export function axisTicks(low: number, high: number, unit: string, count = 10) {
   const top = Math.max(Math.abs(low), Math.abs(high));
-  const [factor, prefix] = PREFIXES.find(([f]) => top >= f * 0.99999999) ?? [1, ""];
+  const [factor, prefix] = (prefixed(unit) && PREFIXES.find(([f]) => top >= f * 0.99999999)) || [1, ""];
   const values = ticks(low, high, count);
   const labels = values.map((v) => String(+(v / factor).toPrecision(9)).replace("-", "−"));
   return { values, labels, unit: prefix + unit };
+}
+
+/** A reading with its unit. `resolution` is the smallest step worth showing. */
+export function quantity(value: number, unit: string, resolution?: number): string {
+  if (!Number.isFinite(value)) return "–";
+  if (prefixed(unit)) return si(value, unit, resolution);
+  const size = Math.abs(value);
+  const decimals =
+    resolution !== undefined ? Math.max(0, Math.ceil(-Math.log10(resolution) - 1e-9))
+    : /^(dB|°|%)/.test(unit) ? 2
+    : Math.max(0, 3 - Math.floor(Math.log10(size || 1)));
+  const text = size && size < 1e-4 && resolution === undefined ? value.toExponential(2) : value.toFixed(Math.min(decimals, 6));
+  return text.replace(/-/g, "−") + (unit && `\u202f${unit}`);
 }
 
 export const decibel = (v: number, decimals = 1): string => v.toFixed(decimals).replace("-", "−");

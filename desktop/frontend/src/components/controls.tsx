@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { parseSi, si } from "../services/units";
+import { parseSi, prefixed, si } from "../services/units";
 
 const box =
   "h-6 min-w-0 rounded-control border border-line bg-raised px-1.5 text-ink hover:border-ink-3 disabled:opacity-40";
@@ -19,9 +19,11 @@ type NumberProps = {
   format?: (value: number) => string;
 };
 
+const plain = (v: number, unit: string) => String(+v.toPrecision(7)).replace(/-/g, "−") + (unit && `\u202f${unit}`);
+
 /** Accepts engineering notation such as "200k" or "1.5 MHz". Arrow keys step, Esc restores. */
 export function NumberField({ label, value, unit = "", min = -Infinity, max = Infinity, step, onChange, look = "field", wide = 8, format }: NumberProps) {
-  const show = format ?? ((v: number) => si(v, unit, undefined, 7));
+  const show = format ?? ((v: number) => (prefixed(unit) ? si(v, unit, undefined, 7) : plain(v, unit)));
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
   const input = useRef<HTMLInputElement>(null);

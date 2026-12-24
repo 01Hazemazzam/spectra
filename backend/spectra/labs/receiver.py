@@ -38,10 +38,10 @@ def run(spec: LinkSpec) -> dict[str, Any]:
         channel = np.exp(-2j * np.pi * f[:, None] * np.arange(h.size)) @ h
         equalizer = np.exp(-2j * np.pi * f[:, None] * np.arange(g.size)) @ g
         views |= {
-            "timed": Points({"After timing": rx.symbols_timed, "Ideal": ideal}),
-            "carrier": Points({"After carrier recovery": rx.symbols_carrier, "Ideal": ideal}),
-            "equalized": Points({"After equaliser": rx.symbols_equalized, "Ideal": ideal}),
-            "final": Points({"Decision input": rx.symbols, "Ideal": ideal}),
+            "timed": Points({"Symbols": rx.symbols_timed, "Ideal": ideal}),
+            "carrier": Points({"Symbols": rx.symbols_carrier, "Ideal": ideal}),
+            "equalized": Points({"Symbols": rx.symbols_equalized, "Ideal": ideal}),
+            "final": Points({"Symbols": rx.symbols, "Ideal": ideal}),
             "timing": Lines(
                 k, {"Timing": rx.instants - rx.instants[0] - k * sps}, "Symbol", "",
                 "Drift of the sampling instant", "samples",

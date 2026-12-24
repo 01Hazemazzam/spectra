@@ -3,8 +3,8 @@ import { Button, NumberField, Row, RunButton, Section, Segmented, Select, Toggle
 import { decibel, si } from "../../services/units";
 import { offsetDb, useAnalyzer } from "../../stores/analyzer";
 import { useApp } from "../../stores/app";
+import { plotImage } from "../../visualizations/Plot";
 import { HEAT_CSS } from "../../visualizations/theme";
-import { savePlot } from "../../visualizations/Plot";
 import { Readings } from "./Readings";
 import { SignalList } from "./SignalList";
 import { SpectrumPlot } from "./SpectrumPlot";
@@ -23,9 +23,14 @@ const DETECTORS = [
 export function AnalyzerPage() {
   const ready = useApp((s) => s.engineState === "ready");
   useEffect(() => {
-    if (ready && !useAnalyzer.getState().live) useAnalyzer.getState().run();
+    // At the first start, and again when the engine is back after a failure.
+    const { live, error, run } = useAnalyzer.getState();
+    if (ready && (!live || error)) run();
   }, [ready]);
   useEffect(() => () => useAnalyzer.getState().stop(), []);
+  const state = useAnalyzer((s) => `${s.error ? "Halted" : s.running ? "Running" : "Stopped"}, sweep ${s.sweepIndex}`);
+  const fs = useAnalyzer((s) => s.fs);
+  useEffect(() => useApp.setState({ activity: { state, fs } }), [state, fs]);
 
   return (
     <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_272px]">
@@ -49,7 +54,7 @@ export function AnalyzerPage() {
 /** The border of the screen is the control panel: the values printed there can be edited in place. */
 function TopBezel() {
   const { refDb, dbPerDiv, quantity, linear, running, error } = useAnalyzer();
-  const { display, run, stop, single, exportCsv } = useAnalyzer.getState();
+  const { display, run, stop, single, save } = useAnalyzer.getState();
   return (
     <div className="border-b border-line bg-chassis">
       <div className="flex h-9 items-center gap-4 px-3">
@@ -69,8 +74,8 @@ function TopBezel() {
             options={[{ value: "level", label: "Power" }, { value: "density", label: "PSD" }]} />
           <Segmented label="Vertical scale" value={linear ? "linear" : "db"} onChange={(v) => display({ linear: v === "linear" })}
             options={[{ value: "db", label: "dB" }, { value: "linear", label: "Linear" }]} />
-          <Button onClick={() => void exportCsv()} title="Every bin of this sweep, with the settings">Save CSV</Button>
-          <Button onClick={() => void savePlot("spectrum", `spectrum-sweep-${useAnalyzer.getState().sweepIndex}`)} title="The spectrum as a PNG picture">Save image</Button>
+          <Button onClick={() => void save()} title="Every bin of this sweep, with the settings">Save CSV</Button>
+          <Button onClick={() => void save(() => plotImage("spectrum"))} title="The spectrum as a PNG picture">Save image</Button>
         </div>
       </div>
       {error && <p role="alert" className="border-t border-line px-3 py-1.5 text-critical">{error}</p>}

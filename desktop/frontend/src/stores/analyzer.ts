@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { saveFile } from "../services/desktop";
 import { EngineOffline, sweep, sweepCsv, unpack } from "../services/engine";
 import type { AnalyzerSettings, Scene, TraceResponse } from "../types/engine";
 import { useApp } from "./app";
@@ -72,7 +73,8 @@ type Analyzer = {
   hold: () => void;
   releaseHeld: () => void;
   setCursor: (which: Cursor, frequency: number | null) => void;
-  exportCsv: () => Promise<void>;
+  /** Every bin of this sweep as CSV, or a picture of the spectrum made by the page. */
+  save: (picture?: () => Promise<Blob>) => Promise<void>;
 };
 
 export const WATERFALL_ROWS = 160;
@@ -242,15 +244,13 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
     },
     releaseHeld: () => set({ held: [] }),
     setCursor: (which, frequency) => set({ cursors: { ...get().cursors, [which]: frequency } }),
-    exportCsv: async () => {
-      const { sweepIndex } = get(); // the sweep moves on while the engine writes the file
+    save: async (picture) => {
+      const { sweepIndex } = get(); // the sweep moves on while the file is written
       try {
-        const url = URL.createObjectURL(await sweepCsv(request()));
-        const link = Object.assign(document.createElement("a"), { href: url, download: `spectrum-sweep-${sweepIndex}.csv` });
-        link.click();
-        URL.revokeObjectURL(url);
+        const content = await (picture ? picture() : sweepCsv(request()));
+        await saveFile(`spectrum-sweep-${sweepIndex}.${picture ? "png" : "csv"}`, content);
       } catch (e) {
-        set({ error: (e as Error).message });
+        set({ error: e instanceof Error ? e.message : String(e) });
       }
     },
   };

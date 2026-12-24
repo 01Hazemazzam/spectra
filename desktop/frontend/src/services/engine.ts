@@ -34,6 +34,8 @@ async function send(path: string, body?: unknown): Promise<Response> {
   throw new EngineError(`The engine refused the request (${response.status}).`);
 }
 
+export const post = (path: string, body: object): Promise<Response> => send(path, body);
+
 export function unpack(a: Packed): Float32Array | Float64Array {
   const binary = atob(a.data);
   const bytes = new Uint8Array(binary.length);

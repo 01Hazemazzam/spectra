@@ -1,6 +1,7 @@
 """Local HTTP interface. Validation, access control and display reduction only: no mathematics."""
 
 import hmac
+import logging
 import os
 import time
 from collections.abc import Callable
@@ -18,6 +19,7 @@ from ..core import SpectraError, get_max_samples
 from ..jobs import JobManager
 from . import jobs, labs, spectrum
 
+log = logging.getLogger("spectra")
 TAURI_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"]
 
 
@@ -47,6 +49,31 @@ class TokenRequired:
         await self.app(scope, receive, send)
 
 
+class ReportBugs:
+    """An unexpected error becomes an answer that says so. Inside the CORS layer, otherwise the
+    window could not read the answer and would call the engine offline."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        started = False
+
+        async def watch(message):
+            nonlocal started
+            started = started or message["type"] == "http.response.start"
+            await send(message)
+
+        try:
+            await self.app(scope, receive, watch)
+        except Exception as e:
+            log.exception("Unexpected error in %s", scope.get("path"))
+            if started or scope["type"] != "http":
+                raise
+            text = f"Internal error in the engine ({type(e).__name__}). Please report it."
+            await JSONResponse({"error": {"message": text}}, 500)(scope, receive, send)
+
+
 def create_app(
     token: str, shutdown: Callable[[], None] = lambda: None, workers: int | None = None
 ) -> FastAPI:
@@ -57,6 +84,7 @@ def create_app(
     app.state.jobs = JobManager(workers)
     started = time.monotonic()
 
+    app.add_middleware(ReportBugs)
     app.add_middleware(TokenRequired, token=token)
     # Added after the token check, so they run before it: a preflight request carries no token.
     app.add_middleware(
@@ -79,12 +107,6 @@ def create_app(
     async def on_memory(_: Request, e: MemoryError):
         message = "Not enough memory for this request. Use fewer samples or averages."
         return JSONResponse({"error": {"message": message}}, 413)
-
-    @app.exception_handler(Exception)
-    async def on_bug(_: Request, e: Exception):
-        # Starlette still logs the traceback. The user learns that it is not their input.
-        message = f"Internal error in the engine ({type(e).__name__}). Please report it."
-        return JSONResponse({"error": {"message": message}}, 500)
 
     @app.get("/health")
     def health() -> dict:

@@ -126,3 +126,16 @@ def test_self_check():
     p = subprocess.run([*ENGINE, "--self-check"], capture_output=True, timeout=90)
     report = json.loads(p.stdout)
     assert p.returncode == 0 and report["ok"], report
+
+
+def test_labs_work_in_the_running_engine():
+    """Each lab once, in a process of its own: the packaged program must contain all of them."""
+    p, http = start_engine()
+    try:
+        for name in ("modulation", "filter", "channel", "detection", "adaptive", "receiver"):
+            r = http.post(f"/labs/{name}", json={})
+            assert r.status_code == 200 and r.json()["readings"], f"{name}: {r.text[:300]}"
+        http.post("/shutdown")
+        assert p.wait(10) == 0
+    finally:
+        p.kill()

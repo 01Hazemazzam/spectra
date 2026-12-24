@@ -198,10 +198,13 @@ def test_bugs_are_reported_as_bugs(monkeypatch):
         raise RuntimeError("secret detail")
 
     monkeypatch.setitem(LABS, "theory", type(LABS["theory"])(LABS["theory"].spec, broken))
-    app = create_app(TOKEN, workers=1)
     client = TestClient(
-        app, base_url="http://127.0.0.1", headers=AUTH, raise_server_exceptions=False
+        create_app(TOKEN, workers=1),
+        base_url="http://127.0.0.1",
+        headers=AUTH | {"origin": "http://tauri.localhost"},
     )
     r = client.post("/labs/theory", json={})
     assert r.status_code == 500 and "Internal error" in r.json()["error"]["message"]
     assert "secret" not in r.text
+    # Without this header the window could not read the message.
+    assert r.headers["access-control-allow-origin"] == "http://tauri.localhost"
