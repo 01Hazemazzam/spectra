@@ -1,0 +1,54 @@
+{
+  "date": "2026-12-24",
+  "conditions": {
+    "spectra": "0.1.0",
+    "python": "3.12.14",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "system": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 141 Stepping 1, GenuineIntel",
+    "processor_threads": 16
+  },
+  "results": [
+    {
+      "name": "One sweep of the Spectrum Analyzer: noise and two modulated carriers",
+      "median_ms": 13.92
+    },
+    {
+      "name": "Welch spectrum, 1 000 000 I/Q samples, segments of 4096",
+      "median_ms": 60.13
+    },
+    {
+      "name": "Spectrogram, 1 000 000 I/Q samples, segments of 1024",
+      "median_ms": 68.27
+    },
+    {
+      "name": "FIR filter with 101 coefficients, 1 000 000 samples",
+      "median_ms": 28.67
+    },
+    {
+      "name": "Butterworth filter of order 8, 1 000 000 samples",
+      "median_ms": 9.67
+    },
+    {
+      "name": "16-QAM: map, add noise, decide 1 000 000 bits",
+      "median_ms": 34.18
+    },
+    {
+      "name": "Cell-averaging CFAR, 1 000 000 cells",
+      "median_ms": 54.55
+    },
+    {
+      "name": "LMS with 16 coefficients, 20 000 samples",
+      "median_ms": 71.06
+    },
+    {
+      "name": "RLS with 16 coefficients, 20 000 samples",
+      "median_ms": 356.67
+    },
+    {
+      "name": "One frame through transmitter, channel and receiver, first settings",
+      "median_ms": 104.27
+    }
+  ]
+}

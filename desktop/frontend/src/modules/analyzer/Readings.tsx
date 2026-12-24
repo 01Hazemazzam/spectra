@@ -33,7 +33,7 @@ export function Readings() {
               </tr>
             ))}
             {live.peaks.length === 0 && (
-              <tr><td colSpan={4} className="font-label text-[13px] text-ink-2">No peak above the threshold. Lower it in Markers.</td></tr>
+              <tr><td colSpan={4} className="font-label text-[14px] text-ink-2">No peak above the threshold. Lower it in Markers.</td></tr>
             )}
           </tbody>
         </table>

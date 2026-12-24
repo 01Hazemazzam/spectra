@@ -1,0 +1,10 @@
+{
+  "made_with": "SPECTRA 0.1.0",
+  "scheme": "16qam",
+  "ebn0_db": 8.0,
+  "n0": 0.03962232981152783,
+  "bit_errors": 183,
+  "rolloff": 0.25,
+  "samples_per_symbol": 8,
+  "span_symbols": 16
+}

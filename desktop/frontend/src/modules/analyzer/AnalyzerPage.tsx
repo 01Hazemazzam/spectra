@@ -74,8 +74,8 @@ function TopBezel() {
             options={[{ value: "level", label: "Power" }, { value: "density", label: "PSD" }]} />
           <Segmented label="Vertical scale" value={linear ? "linear" : "db"} onChange={(v) => display({ linear: v === "linear" })}
             options={[{ value: "db", label: "dB" }, { value: "linear", label: "Linear" }]} />
-          <Button onClick={() => void save()} title="Every bin of this sweep, with the settings">Save CSV</Button>
-          <Button onClick={() => void save(() => plotImage("spectrum"))} title="The spectrum as a PNG picture">Save image</Button>
+          <Button onClick={() => void save()} title="Every bin of this sweep, with the settings" label="Save the sweep as CSV">CSV</Button>
+          <Button onClick={() => void save(() => plotImage("spectrum"))} title="The spectrum as a PNG picture" label="Save picture of the spectrum">PNG</Button>
         </div>
       </div>
       {error && <p role="alert" className="border-t border-line px-3 py-1.5 text-critical">{error}</p>}

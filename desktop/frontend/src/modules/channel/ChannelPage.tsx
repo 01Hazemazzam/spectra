@@ -48,7 +48,7 @@ export function ChannelPage() {
           r.noise_power_db !== null && ["Noise power", `${decibel(r.noise_power_db, 2)} dB`, "Over the whole sampled band"],
           r.sir_db !== null && ["Signal to interference", `${decibel(r.sir_db, 2)} dB`],
           r.delay_spread > 0 && ["RMS delay spread", si(r.delay_spread, "s")],
-          r.coherence_bandwidth !== null && ["Coherence bandwidth", si(r.coherence_bandwidth, "Hz"), "Rule of thumb: 1 / (5 × delay spread)"],
+          r.coherence_bandwidth !== null && ["Coherence band", si(r.coherence_bandwidth, "Hz"), "Rule of thumb: 1 / (5 × delay spread)"],
           r.coherence_time !== null && ["Coherence time", si(r.coherence_time, "s"), "Rule of thumb: 0.423 / Doppler"],
         ]} />
       )}

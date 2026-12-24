@@ -13,7 +13,7 @@ export function usePlotTheme() {
       screen: v("screen"), chassis: v("chassis"), grid: v("grid"), line: v("line"), ink: v("ink"), ink2: v("ink-2"), ink3: v("ink-3"),
       traces: [v("trace-1"), v("trace-2"), v("trace-3"), v("trace-4")],
       reading,
-      title: { family: '"Barlow Semi Condensed", sans-serif', size: 13, color: v("ink-2") },
+      title: { family: '"Barlow Semi Condensed", sans-serif', size: 14, color: v("ink-2") },
       axis: {
         gridcolor: v("grid"), linecolor: v("line"), zeroline: false, showline: true, mirror: true,
         ticks: "outside", ticklen: 4, tickcolor: v("line"), tickfont: reading,

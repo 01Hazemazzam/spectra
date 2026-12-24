@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Segmented } from "../components/controls";
+import { Segmented, Select } from "../components/controls";
 import { small } from "../components/fields";
 import { schemeName } from "../services/schemes";
 import type { LinesView } from "../types/lab";
 import type { CaseResult, ClassifierResult, ConvergenceResult, Count, RatePoint, RocPoint, StudyKind } from "../types/study";
 import type { Axis, Curve } from "./curves";
 import { CurvePlot } from "./CurvePlot";
+import { heightOf } from "./lines";
 import { LinePlot } from "./LinePlot";
 import { Panel } from "./Panel";
 import { Plot } from "./Plot";
@@ -18,7 +19,7 @@ const SER: Axis = { name: "Symbol error rate", log: true };
 const MISSED: Axis = { name: "Frames with errors", unit: "%", range: [0, 104] };
 const EVM: Axis = { name: "EVM, RMS", unit: "%" };
 const PFA: Axis = { name: "False-alarm probability", log: true };
-const PD: Axis = { name: "Detection probability", range: [0, 1.04] };
+const PD: Axis = { name: "Detection probability", within: [0, 1.02] };
 const PFA_SET: Axis = { name: "False-alarm probability, set", log: true };
 const PFA_MEASURED: Axis = { name: "False-alarm probability, measured", log: true };
 const ESN0: Axis = { name: "Es/N0", unit: "dB" };
@@ -67,8 +68,17 @@ const TABS: Record<Exclude<StudyKind, "convergence">, Record<string, string>> = 
   classifier: { accuracy: "Accuracy", confusion: "Confusion", features: "Features" },
 };
 
+/** Which case a plot shows, for plots that have room for one only. */
+function CaseChoice({ cases, selected, onSelect }: { cases: Shown; selected: number; onSelect?: ((index: number) => void) | undefined }) {
+  if (cases.length < 2 || !onSelect) return cases.length > 1 && <span className="text-ink">{cases[selected]!.label}</span>;
+  const options = cases.map((c, i) => ({ value: String(i), label: c.label }));
+  const set = { label: "Case shown", value: String(selected), options, onChange: (v: string) => onSelect(+v) };
+  return cases.map((c) => c.label).join("").length < 40 ? <span className="shrink-0"><Segmented {...set} /></span> : <span className="w-52"><Select {...set} /></span>;
+}
+
 /** The plots of a study, for a running one, a finished one or several stored ones side by side. */
-export function StudyPlots({ kind, cases, selected = 0 }: { kind: StudyKind; cases: Shown; selected?: number }) {
+export function StudyPlots({ kind, cases, selected: wanted = 0, onSelect }: { kind: StudyKind; cases: Shown; selected?: number; onSelect?: ((index: number) => void) | undefined }) {
+  const selected = Math.min(wanted, cases.length - 1);
   const [tab, setTab] = useState("");
   const offered = kind === "convergence" ? {} : TABS[kind];
   const shown = tab in offered ? tab : (Object.keys(offered)[0] ?? "");
@@ -80,7 +90,7 @@ export function StudyPlots({ kind, cases, selected = 0 }: { kind: StudyKind; cas
     if (shown === "roc" || shown === "alarms") return roc(cases, shown === "alarms");
     return accuracy(cases);
   }, [cases, shown, kind]);
-  if (kind === "convergence") return <Learning cases={cases} selected={selected} />;
+  if (kind === "convergence") return <Learning cases={cases} selected={selected} onSelect={onSelect} />;
 
   const tabs = <Segmented label="Plot" value={shown} onChange={setTab} options={Object.entries(offered).map(([value, label]) => ({ value, label }))} />;
   const theory = kind === "link" ? "Dashed: theory for noise alone" : "Dashed: theory";
@@ -96,31 +106,40 @@ export function StudyPlots({ kind, cases, selected = 0 }: { kind: StudyKind; cas
     case "alarms": return plot("False alarms, measured against set", PFA_SET, PFA_MEASURED, "Dashed: exactly as set");
     case "accuracy": return plot("Classifier accuracy", ESN0, CORRECT);
   }
-  const one = cases[Math.min(selected, cases.length - 1)]!;
-  return shown === "confusion" ? <Confusion tabs={tabs} label={one.label} result={one.result as ClassifierResult} /> : <Features tabs={tabs} label={one.label} result={one.result as ClassifierResult} />;
+  const one = cases[selected]!;
+  const choice = <CaseChoice cases={cases} selected={selected} onSelect={onSelect} />;
+  return shown === "confusion" ? <Confusion tabs={tabs} choice={choice} label={one.label} result={one.result as ClassifierResult} /> : <Features tabs={tabs} choice={choice} label={one.label} result={one.result as ClassifierResult} />;
 }
 
 const LEARNING = { error: "Excess error", weights: "Weight error" };
-function Learning({ cases, selected }: { cases: Shown; selected: number }) {
+function learningView(result: ConvergenceResult, tab: keyof typeof LEARNING): LinesView {
+  const x = Float64Array.from(tab === "error" ? result.sample : result.history_sample);
+  return {
+    type: "lines", shape: "line", points: x.length, x_range: [x[0]!, x[x.length - 1]!], x_name: "Sample", x_unit: "", y_name: LEARNING[tab], y_unit: "dB",
+    series: result.curves.map((c) => ({ name: c.label, x, y: Float32Array.from((tab === "error" ? c.excess_mse_db : c.misalignment_db).map((v) => v ?? NaN)) })),
+  };
+}
+
+function Learning({ cases, selected, onSelect }: { cases: Shown; selected: number; onSelect?: ((index: number) => void) | undefined }) {
   const [tab, setTab] = useState<keyof typeof LEARNING>("weights");
   const [range, setRange] = useState<[number, number] | null>(null);
-  const one = cases[Math.min(selected, cases.length - 1)]!;
-  const view = useMemo((): LinesView => {
-    const r = one.result as ConvergenceResult;
-    const x = Float64Array.from(tab === "error" ? r.sample : r.history_sample);
-    return {
-      type: "lines", shape: "line", points: x.length, x_range: [x[0]!, x[x.length - 1]!], x_name: "Sample", x_unit: "", y_name: LEARNING[tab], y_unit: "dB",
-      series: r.curves.map((c) => ({ name: c.label, x, y: Float32Array.from((tab === "error" ? c.excess_mse_db : c.misalignment_db).map((v) => v ?? NaN)) })),
-    };
-  }, [one, tab]);
+  const one = cases[selected]!;
+  const views = useMemo(() => cases.map((c) => learningView(c.result as ConvergenceResult, tab)), [cases, tab]);
+  const view = views[selected]!;
+  // One scale for all cases, so that switching shows the difference.
+  const height = useMemo((): [number, number] => {
+    const each = views.map((v) => heightOf(v, [-Infinity, Infinity]));
+    return [Math.min(...each.map((h) => h[0])), Math.max(...each.map((h) => h[1]))];
+  }, [views]);
   const table = async () => new Blob([[["sample", ...view.series.map((s) => `"${s.name} (dB)"`)].join(","), ...Array.from(view.series[0]!.x, (x, i) => [x, ...view.series.map((s) => s.y[i])].join(","))].join("\n") + "\n"], { type: "text/csv" });
   return (
-    <LinePlot name={`learning-${tab}`} title={`${LEARNING[tab]}, ${one.label}`} view={view} range={range ?? undefined} onZoom={setRange} table={table} note={cases.length > 1 ? one.label : `Mean of ${n((one.result as ConvergenceResult).runs)} runs`}
+    <LinePlot name={`learning-${tab}`} title={`${LEARNING[tab]}, ${one.label}`} view={view} range={range ?? undefined} onZoom={setRange} table={table} height={height} {...(cases.length === 1 && { note: `Mean of ${n((one.result as ConvergenceResult).runs)} runs` })}
+      choice={<CaseChoice cases={cases} selected={selected} onSelect={onSelect} />}
       tabs={<Segmented label="Plot" value={tab} onChange={setTab} options={Object.entries(LEARNING).map(([value, label]) => ({ value: value as keyof typeof LEARNING, label }))} />} />
   );
 }
 
-function Confusion({ tabs, label, result }: { tabs: React.ReactNode; label: string; result: ClassifierResult }) {
+function Confusion({ tabs, choice, label, result }: { tabs: React.ReactNode; choice: React.ReactNode; label: string; result: ClassifierResult }) {
   const theme = usePlotTheme();
   const names = result.schemes.map(schemeName);
   const [data, layout] = useMemo(() => {
@@ -137,7 +156,7 @@ function Confusion({ tabs, label, result }: { tabs: React.ReactNode; label: stri
   }, [result, theme, names.join()]);
   const table = async () => new Blob([["sent", ...names].join(",") + "\n" + result.confusion.map((row, i) => [names[i], ...row].join(",")).join("\n") + "\n"], { type: "text/csv" });
   return (
-    <Panel name="confusion" title={`Confusion, ${label}`} tabs={tabs} legend={[]} note={`${label}: percent of the signals sent, ${n(result.test_signals)} test signals`} table={table}>
+    <Panel name="confusion" title={`Confusion, ${label}`} tabs={tabs} choice={choice} legend={[]} note={`Percent of the signals sent, ${n(result.test_signals)} test signals`} table={table}>
       <Plot name="confusion" className="absolute inset-0" data={data} layout={layout} label={`Confusion table of ${label}`} />
     </Panel>
   );
@@ -147,7 +166,7 @@ const FEATURES: Record<string, string> = {
   envelope_std: "Envelope spread", envelope_m4: "Envelope, 4th moment", envelope_m6: "Envelope, 6th moment", line_1: "Carrier line", line_2: "Line of the square", line_4: "Line of the 4th power",
   line_8: "Line of the 8th power", raw_envelope_cv: "Envelope before the filter", frequency_std: "Frequency spread", frequency_kurtosis: "Frequency kurtosis",
 };
-function Features({ tabs, label, result }: { tabs: React.ReactNode; label: string; result: ClassifierResult }) {
+function Features({ tabs, choice, label, result }: { tabs: React.ReactNode; choice: React.ReactNode; label: string; result: ClassifierResult }) {
   const theme = usePlotTheme();
   const rows = useMemo(() => Object.entries(result.feature_importance).sort((a, b) => a[1] - b[1]), [result]);
   const [data, layout] = useMemo(() => [[{
@@ -159,7 +178,7 @@ function Features({ tabs, label, result }: { tabs: React.ReactNode; label: strin
   }] as const, [rows, theme]);
   const table = async () => new Blob([`feature,importance\n${rows.map((r) => r.join(",")).join("\n")}\n`], { type: "text/csv" });
   return (
-    <Panel name="features" title={`Features, ${label}`} tabs={tabs} legend={[]} note={label} table={table}>
+    <Panel name="features" title={`Features, ${label}`} tabs={tabs} choice={choice} legend={[]} table={table}>
       <Plot name="features" className="absolute inset-0" data={data as unknown as object[]} layout={layout} label={`Importance of the features for ${label}`} />
     </Panel>
   );

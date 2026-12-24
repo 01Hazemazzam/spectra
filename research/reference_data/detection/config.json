@@ -1,0 +1,18 @@
+{
+  "made_with": "SPECTRA 0.1.0",
+  "samples_per_block": 50,
+  "pfa": 0.01,
+  "noise_power": 0.5,
+  "threshold": 33.95168079275669,
+  "snr_db": -3.0,
+  "pd_theory": 0.75658749481259,
+  "cfar_pfa": 0.001,
+  "cfar_guard": 2,
+  "cfar_train": 8,
+  "cfar_factor": 8.63882441695187,
+  "cfar_detections": [
+    61,
+    201,
+    331
+  ]
+}

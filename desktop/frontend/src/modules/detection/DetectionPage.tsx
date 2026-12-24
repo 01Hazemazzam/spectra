@@ -68,7 +68,7 @@ export function DetectionPage() {
             ["Cells detected", `${r.cells_detected} of ${r.cells}`],
             ["Over fixed threshold", String(r.cells_over_fixed), "One threshold for the whole band, set from the noise floor. It finds wide signals that CFAR hides."],
             ["Expected false alarms", r.expected_false_alarms.toPrecision(2), r.nominal ? "Per spectrum, in noise alone" : "Per spectrum. Only approximate with this window, because neighbouring cells are correlated."],
-            ["Threshold over reference", `${decibel(r.factor_db, 2)} dB`],
+            ["Threshold factor", `${decibel(r.factor_db, 2)} dB`],
             ["Noise floor", `${decibel(r.noise_psd_db, 2)} dB/Hz`],
             ["Noise power", `${decibel(r.noise_power_db, 2)} dB`, r.noise_known ? "As set" : "Estimated from the spectrum"],
             ["Blocks with energy", `${r.blocks_detected} of ${r.blocks}`],

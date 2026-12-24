@@ -37,10 +37,10 @@ METHOD: dict[str, list[str]] = {
         "unit energy. All filters get the same input, the same system and the same noise, so their "
         "curves can be compared directly.",
         "Two quantities are averaged over independent runs. The excess error is the squared error "
-        "without the measurement noise. The misalignment is the squared distance between the "
-        "weights and the unknown system.",
-        "The settled value is the mean misalignment over the last tenth of the record. A filter "
-        "counts as settled from the first sample after which it stays within 3 dB of that value.",
+        "without the measurement noise. The weight error, also called misalignment, is the "
+        "squared distance between the weights and the unknown system.",
+        "The final weight error is the mean over the last tenth of the record. The speed is the "
+        "first sample with a weight error of −20 dB or less, the same level for all filters.",
     ],
     "classifier": [
         "Signals with random data, carrier phase, timing and carrier offset are generated for every "

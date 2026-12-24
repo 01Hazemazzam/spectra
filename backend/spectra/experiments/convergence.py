@@ -72,8 +72,6 @@ class ConvergenceCurve:
     misalignment_db: NDArray[np.float64]
     settled_db: float
     """Mean misalignment over the last tenth."""
-    settling_sample: int | None
-    """First sample within 3 dB of the settled misalignment."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,12 +130,7 @@ def run_convergence(
         mse = t.squared_error[i, :whole].reshape(-1, group).mean(axis=1) / t.runs
         distance = t.misalignment[i] / t.runs
         settled = float(distance[-max(1, distance.size // 10) :].mean())
-        inside = np.flatnonzero(distance > 2 * settled)
-        first = 0 if inside.size == 0 else int(inside[-1]) + 1
         curves.append(
-            ConvergenceCurve(
-                cfg.algorithm, _label(cfg), db(mse), db(distance), float(db(settled)),
-                int(index[first]) if first < index.size else None,
-            )
-        )  # fmt: skip
+            ConvergenceCurve(cfg.algorithm, _label(cfg), db(mse), db(distance), float(db(settled)))
+        )
     return ConvergenceResult(np.arange(whole // group) * group + group // 2, index, curves, t.runs)

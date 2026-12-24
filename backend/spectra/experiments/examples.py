@@ -94,7 +94,7 @@ EXAMPLES: list[dict[str, Any]] = [
         {"White input": {"seed": 1}, "Coloured input": {"colour": 0.9, "seed": 1}},
     ),
     _example(
-        "classifier", "Modulation classifier and signal length",
+        "classifier", "Classifier and signal length",
         "A random forest names nine modulations. Longer signals help most in strong noise.",
         "classifier",
         {f"{n} symbols": {"symbols": n, "seed": 1} for n in (256, 1024)},

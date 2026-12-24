@@ -66,6 +66,11 @@ export function ExperimentsPage() {
           <input ref={file} type="file" accept=".json,application/json" className="hidden" aria-label="Experiment file" onChange={(e) => { void take(e.target.files?.[0]); e.target.value = ""; }} />
         </div>
         {message && <p role="status" className={`border-b border-line px-3 py-1.5 ${message.bad ? "text-critical" : "text-ink-2"}`}>{message.text}</p>}
+        {entries.length > 1 && (
+          <p className="border-b border-line px-3 py-1.5 text-ink-2">
+            {!first || !isStudy(first.kind) ? "Mark finished studies of one kind to compare them." : `Marked: ${kindOf(first.kind)}. Only studies of this kind can be added.`}
+          </p>
+        )}
         <ul className="min-h-0 flex-1 overflow-y-auto">
           {list?.map((e) => e.problem !== undefined ? (
             <li key={e.id} className="border-b border-line/60 px-3 py-2 text-critical">{e.id}: {e.problem}</li>
@@ -76,7 +81,7 @@ export function ExperimentsPage() {
                 title={first && e.kind !== first.kind ? "Only experiments of the same kind can be compared" : "Mark to compare"} onChange={(x) => toggle(e, x.target.checked)} />
               <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setMarked([e.id])}>
                 <span className="flex justify-between gap-3"><span className="truncate font-semibold text-ink">{e.name}</span><span className="reading shrink-0 text-ink-2">{dateOf(e.created)}</span></span>
-                <span className="flex justify-between gap-3 text-ink-2"><span className="truncate" title={e.cases.map((c) => c.label).join(" / ")}>{kindOf(e.kind)}{isStudy(e.kind) && e.cases.length > 1 && `, ${e.cases.length} cases`}</span>
+                <span className="flex justify-between gap-3 text-ink-2"><span className="truncate" title={e.cases.map((c) => c.label).join(", ")}>{kindOf(e.kind)}{isStudy(e.kind) && `: ${e.cases.map((c) => c.label).join(", ")}`}</span>
                   <span className="shrink-0">{!e.finished ? "Not run yet" : isStudy(e.kind) ? duration(e.seconds) : ""}</span></span>
               </button>
             </li>
@@ -108,6 +113,12 @@ function firstChoice(sizes: number[]): string[] {
   return out;
 }
 
+/** What all cases of an experiment have in common: modulation, receiver parts and channel. */
+function circumstances(r: ExperimentRecord): string {
+  const parts = r.cases.map((c) => [...c.algorithm.split(", "), ...c.channel.split(", ")]);
+  return parts[0]!.filter((p) => parts.every((other) => other.includes(p))).join(", ");
+}
+
 function Comparison({ records }: { records: ExperimentRecord[] }) {
   const [selected, setSelected] = useState(0);
   const [chosen, setChosen] = useState(() => firstChoice(records.map((r) => r.cases.length)));
@@ -116,11 +127,11 @@ function Comparison({ records }: { records: ExperimentRecord[] }) {
   if (!kind || !isStudy(kind)) return null;
   return (
     <div className="flex min-h-0 min-w-0 flex-col bg-screen">
-      <fieldset className="shrink-0 border-b border-line bg-chassis px-3 py-1.5">
+      <fieldset className="min-w-0 shrink-0 border-b border-line bg-chassis px-3 py-1.5">
         <legend className="sr-only">Cases to compare, up to {MAX_CASES}</legend>
         {records.map((r, i) => (
           <div key={r.id} className="flex flex-wrap items-center gap-x-4">
-            <span className="text-ink-2">{i + 1}: <span className="text-ink">{r.name}</span></span>
+            <span className="flex w-full min-w-0 gap-2 pt-0.5 whitespace-nowrap text-ink-2"><span>{i + 1}: <span className="text-ink">{r.name}</span></span><span className="truncate" title={circumstances(r)}>{circumstances(r)}</span></span>
             {r.cases.map((c, k) => {
               const id = `${i}/${k}`;
               const on = chosen.includes(id);
@@ -130,7 +141,7 @@ function Comparison({ records }: { records: ExperimentRecord[] }) {
           </div>
         ))}
       </fieldset>
-      <div className="grid min-h-0 flex-1"><StudyPlots kind={kind} cases={cases} selected={Math.min(selected, cases.length - 1)} /></div>
+      <div className="grid min-h-0 flex-1"><StudyPlots kind={kind} cases={cases} selected={Math.min(selected, cases.length - 1)} onSelect={setSelected} /></div>
       <CaseTable cases={cases} colored={kind !== "convergence"} selected={selected} onSelect={setSelected} />
     </div>
   );
@@ -168,8 +179,8 @@ function Details({ record, report, onChanged, onDeleted }: { record: ExperimentR
         <Button onClick={() => openExperiment(record)} title="Load the settings, and the results of a study">Open</Button>
         <span className="ml-auto flex gap-1">
           <Button disabled={busy || !record.cases.every((c) => c.result)} onClick={() => void save("report.pdf")} title="Method, settings, figures, comparison and limits">{busy ? "Working" : "PDF report"}</Button>
-          <Button disabled={busy || !record.cases.every((c) => c.result)} onClick={() => void save("table.csv")} label="Save results as CSV">CSV</Button>
-          <Button disabled={busy} onClick={() => void save("record.json")} label="Save the whole experiment as JSON">JSON</Button>
+          <Button disabled={busy || !record.cases.every((c) => c.result)} onClick={() => void save("table.csv")} title="Every measured value of every case">Results CSV</Button>
+          <Button disabled={busy} onClick={() => void save("record.json")} title="The whole experiment. SPECTRA can import it again">JSON</Button>
           <Button onClick={() => setAsking(true)}>Delete</Button>
         </span>
       </div>
@@ -180,7 +191,7 @@ function Details({ record, report, onChanged, onDeleted }: { record: ExperimentR
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-y-auto">
-        {study && cases.length > 0 && <div className="grid h-[52%] min-h-72 border-b border-line"><StudyPlots kind={record.kind as never} cases={cases} selected={selected} /></div>}
+        {study && cases.length > 0 && <div className="grid h-[52%] min-h-72 border-b border-line"><StudyPlots kind={record.kind as never} cases={cases} selected={selected} onSelect={setSelected} /></div>}
         {study && cases.length > 0 && <CaseTable cases={cases} colored={record.kind !== "convergence"} selected={selected} onSelect={setSelected} />}
         <div className="grid grid-cols-2 gap-x-8 gap-y-3 border-t border-line bg-chassis px-3 py-3">
           <dl className="grid h-fit grid-cols-[72px_1fr] gap-x-3 gap-y-0.5">{facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-ink-2">{k}</dt><dd className="text-ink select-text">{v}</dd></div>)}</dl>

@@ -19,7 +19,9 @@ type NumberProps = {
   format?: (value: number) => string;
 };
 
-const plain = (v: number, unit: string) => String(+v.toPrecision(7)).replace(/-/g, "−") + (unit && `\u202f${unit}`);
+/** Counts and seeds in full, with a thin space every three digits. */
+const plain = (v: number, unit: string) =>
+  (Number.isInteger(v) ? String(v).replace(/\B(?=(\d{3})+$)/g, Math.abs(v) >= 1e4 ? "\u202f" : "") : String(+v.toPrecision(7))).replace(/-/g, "−") + (unit && `\u202f${unit}`);
 
 /** Accepts engineering notation such as "200k" or "1.5 MHz". Arrow keys step, Esc restores. */
 export function NumberField({ label, value, unit = "", min = -Infinity, max = Infinity, step, onChange, look = "field", wide = 8, format }: NumberProps) {
@@ -123,7 +125,7 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
           type="button"
           role="radio"
           aria-checked={o.value === value}
-          className={`flex-1 px-2 text-[12px] ${o.value === value ? "bg-ink text-chassis" : "bg-raised text-ink-2 hover:text-ink"}`}
+          className={`flex-1 px-2 whitespace-nowrap ${o.value === value ? "bg-ink text-chassis" : "bg-raised text-ink-2 hover:text-ink"}`}
           onClick={() => onChange(o.value)}
         >
           {o.label}
@@ -152,7 +154,7 @@ export function Button({ children, onClick, disabled, title, label }: {
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="h-[22px] rounded-control border border-line bg-raised px-2 text-[12.5px] whitespace-nowrap text-ink enabled:hover:border-ink-3 disabled:opacity-40"
+      className="h-[22px] rounded-control border border-line bg-raised px-2 whitespace-nowrap text-ink enabled:hover:border-ink-3 disabled:opacity-40"
     >
       {children}
     </button>
@@ -163,8 +165,8 @@ export function Button({ children, onClick, disabled, title, label }: {
 export function RunButton({ running, onClick, disabled }: { running: boolean; onClick: () => void; disabled?: boolean }) {
   return (
     <button type="button" onClick={onClick} disabled={disabled}
-      className="flex h-[22px] w-[62px] items-center gap-2 rounded-control border border-line bg-raised px-2 font-semibold text-ink enabled:hover:border-ink-3 disabled:opacity-40">
-      <span aria-hidden className={`size-2 rounded-full ${running ? "bg-good" : "border border-ink-3"}`} />
+      className={`flex h-6 w-[66px] items-center gap-2 rounded-control border px-2 font-semibold disabled:opacity-40 ${running ? "border-line bg-raised text-ink enabled:hover:border-ink-3" : "border-ink bg-ink text-chassis"}`}>
+      <svg aria-hidden width="9" height="10" viewBox="0 0 9 10" fill="currentColor"><path d={running ? "M0 1h8v8h-8z" : "M0 0l9 5-9 5z"} /></svg>
       {running ? "Stop" : "Run"}
     </button>
   );
@@ -175,7 +177,7 @@ export function Section({ title, action, children }: { title: string; action?: R
   return (
     <section aria-labelledby={id} className="border-b border-line px-3 py-2.5">
       <div className="mb-1.5 flex h-6 items-center justify-between">
-        <h2 id={id} className="text-[13.5px] font-semibold text-ink">{title}</h2>
+        <h2 id={id} className="font-semibold text-ink">{title}</h2>
         {action}
       </div>
       {children}

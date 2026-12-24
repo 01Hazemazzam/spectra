@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { CaseTable, duration } from "../../components/CaseTable";
-import { Button, RunButton, Section, TextField } from "../../components/controls";
+import { Button, RunButton, Section, Select, TextField } from "../../components/controls";
 import { Num, Pick } from "../../components/fields";
 import { SaveBox } from "../../components/SaveBox";
 import { listExamples, tryClassifier } from "../../services/experiments";
@@ -26,6 +26,8 @@ export function PerformancePage() {
   const percent = Math.round((job?.fraction ?? 0) * 100);
   const state = running ? `Running, ${percent} %` : error ? "Halted" : outcome ? `Finished in ${duration(outcome.seconds)}` : ready ? "Ready" : "Waiting for the engine";
   const link = kind === "link" ? (cases[0]!.spec.link as { symbol_rate: number; receiver: { frame: { sps: number } } }) : null;
+  const select = outcome && outcome.cases.length <= cases.length ? study.select : undefined;
+  const more = MAX_CASES - cases.length;
   const fs = link && link.symbol_rate * link.receiver.frame.sps;
   useEffect(() => useApp.setState({ activity: { state, fs } }), [state, fs]);
 
@@ -46,17 +48,23 @@ export function PerformancePage() {
         </div>
         {error && <p role="alert" className="border-b border-line bg-chassis px-3 py-1.5 text-critical">{error}</p>}
         <div className="grid min-h-0 flex-1">
-          {outcome ? <StudyPlots kind={kind} cases={outcome.cases} selected={selected} /> : (
+          {outcome ? <StudyPlots kind={kind} cases={outcome.cases} selected={selected} onSelect={select} /> : (
             <div className="grid place-items-center text-center text-ink-2">
-              <p>{running ? "The first points appear in a moment." : <>Press Run to measure {cases.length === 1 ? "this case" : `these ${cases.length} cases`}.<br />To compare, add up to {MAX_CASES} cases on the right.</>}</p>
+              {running ? <p>The first points appear in a moment.</p> : (
+                <div className="flex flex-col items-center gap-3">
+                  <RunButton running={false} disabled={!ready || busy} onClick={() => void study.run()} />
+                  <p>Measures {cases.length === 1 ? "this case" : `these ${cases.length} cases`}: {cases.map((c) => c.label).join(", ")}.{more > 0 && <><br />To compare, you can add {more === 1 ? "1 more case" : `${more} more cases`} on the right.</>}</p>
+                </div>
+              )}
             </div>
           )}
         </div>
-        {outcome && !running && <CaseTable cases={outcome.cases} colored={kind !== "convergence"} selected={selected} onSelect={outcome.cases.length <= cases.length ? study.select : undefined} />}
+        {outcome && !running && <CaseTable cases={outcome.cases} colored={kind !== "convergence"} selected={selected} onSelect={select} />}
       </div>
       <aside aria-label="Settings" className="min-h-0 overflow-y-auto border-l border-line bg-chassis">
         <Section title="Study">
-          <Pick label="Question" value={kind} options={KINDS} onChange={study.setKind} />
+          <p className="mb-0.5 text-ink-2">Question</p>
+          <Select label="Question" value={kind} options={KINDS} onChange={study.setKind} />
           <Examples />
         </Section>
         <SaveBox suggestion={study.title ?? (cases.length === 1 ? `${STUDIES[kind].name}: ${cases[0]!.label}` : `${STUDIES[kind].name}, ${cases.length} cases`)}
@@ -100,7 +108,8 @@ function Examples() {
   const about = examples.find((e) => e.id === chosen)?.text;
   return (
     <>
-      <Pick label="Example" value={chosen} options={[{ value: "", label: "Choose…" }, ...examples.map((e) => ({ value: e.id, label: e.name }))]} onChange={pick} />
+      <p className="mt-1 mb-0.5 text-ink-2">Example</p>
+      <Select label="Example" value={chosen} options={[{ value: "", label: "Choose…" }, ...examples.map((e) => ({ value: e.id, label: e.name }))]} onChange={pick} />
       {about && <p className="mt-1 text-ink-3">{about}</p>}
     </>
   );

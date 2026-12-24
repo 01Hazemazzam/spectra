@@ -99,7 +99,7 @@ def run(spec: DetectionSpec) -> dict[str, Any]:
         "energy": Lines(
             (np.arange(energy.size) + 0.5) * spec.block / fs,
             {"Energy": db(energy / scale), "Threshold": np.full(energy.size, db(limit / scale))},
-            "Time", "s", "Energy over expected noise", "dB",
+            "Time", "s", "Energy over noise", "dB",
         ),
         "duty": Lines(o.freqs, {"Duty cycle": 100 * o.duty}, "Frequency", "Hz", "Time in use", "%"),
         "found": found,

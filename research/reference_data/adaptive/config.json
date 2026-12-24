@@ -1,0 +1,9 @@
+{
+  "made_with": "SPECTRA 0.1.0",
+  "taps": 8,
+  "input_power": 1.366617066459028,
+  "lms_mu": 0.02,
+  "nlms_mu": 0.5,
+  "rls_forgetting": 0.995,
+  "rls_delta": 0.01
+}

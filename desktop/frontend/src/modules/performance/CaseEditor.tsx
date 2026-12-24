@@ -99,7 +99,7 @@ export function CaseEditor() {
         {filters.length < 4 && <div className="mb-2 flex justify-end"><Button onClick={() => change({ filters: [...filters, filters[filters.length - 1]!] })}>Add filter</Button></div>}
         <Num label="Length" value={filters[0]!.taps} unit="taps" min={1} max={512} whole onChange={(taps) => change({ filters: filters.map((f) => ({ ...f, taps })) })} />
         <Num label="Input colour" value={s.colour} min={0} max={0.99} step={0.1} onChange={(colour) => change({ colour })} />
-        <Num label="Noise below" value={s.snr_db} unit="dB" min={-20} max={120} step={5} onChange={(snr_db) => change({ snr_db })} />
+        <Num label="SNR" value={s.snr_db} unit="dB" min={-20} max={120} step={5} onChange={(snr_db) => change({ snr_db })} />
         <Num label="Samples" value={s.samples} min={100} max={50_000} whole onChange={(samples) => change({ samples })} />
       </>
     );
@@ -109,7 +109,7 @@ export function CaseEditor() {
     <>
       <Num label="Symbols" value={s.symbols} min={128} max={16_384} whole onChange={(symbols) => change({ symbols })} />
       <Num label="Trees" value={s.trees} min={10} max={2000} whole onChange={(trees) => change({ trees })} />
-      <Num label="Carrier error" value={s.max_cfo} min={0} max={0.05} step={0.005} onChange={(max_cfo) => change({ max_cfo })} />
+      <Num label="Carrier error" value={100 * s.max_cfo} unit="% of rate" min={0} max={5} step={0.5} onChange={(v) => change({ max_cfo: v / 100 })} />
       <Points unit="Es/N0" name="esn0_db" />
       <fieldset className="mt-1 grid grid-cols-3">
         <legend className="text-ink-2">Modulations</legend>

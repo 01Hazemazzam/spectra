@@ -1,0 +1,10 @@
+{
+  "made_with": "SPECTRA 0.1.0",
+  "fs": 48000.0,
+  "segment": 1024,
+  "overlap": 0.5,
+  "nfft": 2048,
+  "window": "hann",
+  "averages": 15,
+  "enbw_hz": 70.3125
+}

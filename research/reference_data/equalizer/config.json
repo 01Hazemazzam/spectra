@@ -1,0 +1,10 @@
+{
+  "made_with": "SPECTRA 0.1.0",
+  "taps": 21,
+  "noise_power": 0.03162277660168379,
+  "precursors": 1,
+  "zf_delay": 7,
+  "zf_sinr": 20.491328456234907,
+  "mmse_delay": 8,
+  "mmse_sinr": 20.815289225140884
+}

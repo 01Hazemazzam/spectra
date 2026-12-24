@@ -244,7 +244,7 @@ def figures(
                     ),
                     draw(
                         f"{c.label}: squared distance of the weights from the unknown system.",
-                        _curves(c.result, "history_sample", "misalignment_db", "Misalignment (dB)"),
+                        _curves(c.result, "history_sample", "misalignment_db", "Weight error (dB)"),
                         0.42,
                     ),
                 )

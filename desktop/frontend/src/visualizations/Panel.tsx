@@ -4,11 +4,16 @@ import { saveFile } from "../services/desktop";
 import { useApp } from "../stores/app";
 import { plotImage } from "./Plot";
 
-export type Entry = { name: string; color: string; mark?: "line" | "dot" | "cross" | "ring" };
+export type Entry = { name: string; color: string; mark?: "line" | "dot" | "cross" | "ring";
+  /** Measured points in this shape on a line. */
+  points?: { shape: "circle" | "square" | "diamond" | "triangle"; dashed: boolean };
+};
 
 /** Frame of every plot: title, legend, the reading under the pointer, and export of picture and data. */
-export function Panel({ name, title, legend, reading, note, table, choice, tabs, children, className = "" }: {
+export function Panel({ name, title, legend, reading, note, detail, table, choice, tabs, children, className = "" }: {
   name: string; title: string; legend: Entry[]; reading?: ReactNode; note?: string;
+  /** How to read the plot, on a line of its own. */
+  detail?: string;
   /** All computed points as CSV. */
   table?: () => Promise<Blob>;
   choice?: ReactNode; tabs?: ReactNode;
@@ -24,25 +29,40 @@ export function Panel({ name, title, legend, reading, note, table, choice, tabs,
     }
   };
   return (
-    <figure aria-label={title} className={`group flex min-h-0 min-w-0 flex-col bg-screen ${className}`}>
-      <figcaption className="flex h-8 shrink-0 items-center gap-3 overflow-hidden px-3 whitespace-nowrap">
-        {tabs ? <span className="shrink-0">{tabs}</span> : <span className="font-semibold text-ink">{title}</span>}
-        {choice}
-        {legend.length > 1 && legend.map((e) => <Key key={e.name} {...e} />)}
-        {note && <span className="truncate text-ink-3">{note}</span>}
-        <span className="reading ml-auto text-ink" aria-hidden>{reading}</span>
-        {problem && <span role="alert" className="truncate text-critical">{problem}</span>}
-        <span className="flex gap-1 opacity-60 group-focus-within:opacity-100 group-hover:opacity-100">
+    <figure aria-label={title} className={`flex min-h-0 min-w-0 flex-col bg-screen ${className}`}>
+      <figcaption className="flex h-8 shrink-0 items-center gap-2 px-3 whitespace-nowrap">
+        {tabs ? <span className="shrink-0">{tabs}</span> : <span className="shrink-0 font-semibold text-ink">{title}</span>}
+        <span className="flex min-w-0 flex-1 items-center gap-2.5 overflow-hidden">
+          {choice}
+          {legend.length > 1 && legend.map((e) => <Key key={e.name} {...e} />)}
+          {note && <span className="truncate text-ink-3">{note}</span>}
+          <span className="reading ml-auto text-ink" aria-hidden>{reading}</span>
+          {problem && <span role="alert" className="truncate text-critical">{problem}</span>}
+        </span>
+        <span className="flex shrink-0 gap-1">
           {table && <Button onClick={() => void save("csv", table)} label={`Save data of ${title}`} title="Every computed point, with units">CSV</Button>}
           <Button onClick={() => void save("png", () => plotImage(name))} label={`Save picture of ${title}`} title="The plot as a PNG picture">PNG</Button>
         </span>
       </figcaption>
+      {detail && <p className="shrink-0 truncate px-3 pb-1 text-ink-3" title={detail}>{detail}</p>}
       <div className="relative min-h-0 flex-1">{children}</div>
     </figure>
   );
 }
 
-export function Key({ name, color, mark = "line" }: Entry) {
+const SHAPES = { circle: "M11 1.5a3.5 3.5 0 1 0 .01 0z", square: "M8 2h6v6h-6z", diamond: "M11 .8l4.2 4.2-4.2 4.2-4.2-4.2z", triangle: "M11 1l4 7h-8z" };
+
+export function Key({ name, color, mark = "line", points }: Entry) {
+  if (points)
+    return (
+      <span className="flex items-center gap-1.5 text-ink-2">
+        <svg aria-hidden width="22" height="10" viewBox="0 0 22 10" fill="none" stroke={color} strokeWidth="1.4">
+          <path d="M0 5h22" strokeDasharray={points.dashed ? "4 3" : undefined} />
+          <path d={SHAPES[points.shape]} fill="var(--screen)" />
+        </svg>
+        {name}
+      </span>
+    );
   return (
     <span className="flex items-center gap-1.5 text-ink-2">
       <svg aria-hidden width="14" height="10" viewBox="0 0 14 10" fill="none" stroke={color} strokeWidth="2">

@@ -1,0 +1,8 @@
+{
+  "made_with": "SPECTRA 0.1.0",
+  "fs": 48000.0,
+  "cutoff": 6000.0,
+  "butterworth_order": 6,
+  "fir_taps": 101,
+  "fir_window": "hamming"
+}

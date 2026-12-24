@@ -40,15 +40,18 @@ export function OverviewPage() {
   const state = ready ? "Ready" : "Waiting for the engine";
   useEffect(() => useApp.setState({ activity: { state, fs: null } }), [state]);
 
-  const heading = "px-4 pt-3 pb-1.5 text-[13.5px] font-semibold text-ink";
+  const heading = "px-4 pt-3 pb-1.5 font-semibold text-ink";
   return (
     <div className="grid h-full min-h-0 grid-cols-[minmax(0,1fr)_360px]">
       <section aria-labelledby="demos" className="min-h-0 overflow-y-auto bg-screen">
-        <h2 id="demos" className={heading}>Things to try</h2>
+        <h2 id="demos" className={heading}>Ready to look at</h2>
         <ul className="border-t border-line/60">
           {DEMOS.map((d) => (
             <Row key={d.name} name={d.name} place={nameOf(d.lab)} text={d.text} disabled={!ready} onOpen={() => { useApp.setState({ pending: { lab: d.lab, screen: d.screen }, experiment: null }); open(d.lab); }} />
           ))}
+        </ul>
+        <h2 className={heading}>Studies: open one, then press Run</h2>
+        <ul className="border-t border-line/60">
           {examples.map((e) => (
             <Row key={e.id} name={e.name} place={nameOf("performance")} text={e.text} disabled={busy} onOpen={() => { useStudy.getState().load(e.name, e.kind, e.cases); useApp.setState({ experiment: null }); open("performance"); }} />
           ))}

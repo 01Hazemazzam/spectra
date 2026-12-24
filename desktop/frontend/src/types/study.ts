@@ -10,7 +10,7 @@ export type RatePoint = {
 export type RocPoint = { pfa_nominal: number; pfa: Count; pd: Count; pd_theory: number };
 export type ConvergenceResult = {
   sample: number[]; history_sample: number[]; runs: number;
-  curves: { algorithm: string; label: string; excess_mse_db: (number | null)[]; misalignment_db: (number | null)[]; settled_db: number; settling_sample: number | null }[];
+  curves: { algorithm: string; label: string; excess_mse_db: (number | null)[]; misalignment_db: (number | null)[]; settled_db: number }[];
 };
 export type ClassifierResult = {
   schemes: string[]; accuracy: number; accuracy_by_esn0: [number, number][]; confusion: number[][]; test_signals: number; feature_importance: Record<string, number>;

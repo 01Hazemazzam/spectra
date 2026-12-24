@@ -57,9 +57,9 @@ function TopBar() {
   return (
     <header className="col-span-2 flex items-center gap-6 border-b border-line px-3 text-ink-2">
       <span className="w-[133px] text-[17px] font-semibold tracking-[0.2em] text-ink">SPECTRA</span>
-      <span className="text-[15px] font-semibold text-ink">{name}</span>
-      <span className="min-w-28" data-state>{state}</span>
-      <span>Sampling <span className="reading text-ink">{fs === null ? "none" : si(fs, "Hz")}</span></span>
+      <span className="w-44 text-[15px] font-semibold text-ink">{name}</span>
+      <span className="w-32 whitespace-nowrap" data-state>{state}</span>
+      <span className="w-32 whitespace-nowrap">Sampling <span className="reading text-ink">{fs === null ? "none" : si(fs, "Hz")}</span></span>
       <span className="max-w-64 truncate">Experiment <span className="text-ink">{experiment ?? "none"}</span></span>
       <span className="ml-auto flex items-center gap-1.5" role="status">
         <span aria-hidden className={`size-2 rounded-full ${dot}`} />

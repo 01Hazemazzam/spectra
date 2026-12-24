@@ -15,6 +15,8 @@ class Metric(TypedDict):
 
 TARGETS = (1e-2, 1e-3)
 ROC_POINT = 1e-2
+LEARNED_DB = -20
+"""Weight error at which the speeds of adaptive filters are compared: the same for all of them."""
 
 
 def _metric(name: str, value: float | None, unit: str = "") -> Metric:
@@ -83,6 +85,12 @@ def _roc(result: dict[str, Any]) -> list[Metric]:
     ]
 
 
+def _learned(result: dict[str, Any], curve: dict[str, Any]) -> int | None:
+    """First sample with a mean weight error of LEARNED_DB or less."""
+    points = zip(result["history_sample"], curve["misalignment_db"], strict=True)
+    return next((n for n, error in points if error is not None and error <= LEARNED_DB), None)
+
+
 def summarize(kind: str, result: dict[str, Any]) -> list[Metric]:
     match kind:
         case "ber" | "link":
@@ -94,8 +102,10 @@ def summarize(kind: str, result: dict[str, Any]) -> list[Metric]:
                 m
                 for c in result["curves"]
                 for m in (
-                    _metric(f"{c['label']}: settled misalignment", c["settled_db"], "dB"),
-                    _metric(f"{c['label']}: samples to settle", c["settling_sample"]),
+                    _metric(f"{c['label']}: final weight error", c["settled_db"], "dB"),
+                    _metric(
+                        f"{c['label']}: samples to reach −{-LEARNED_DB} dB", _learned(result, c)
+                    ),
                 )
             ]
         case "classifier":

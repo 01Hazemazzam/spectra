@@ -1,5 +1,6 @@
 import json
 import time
+from dataclasses import asdict
 
 import numpy as np
 import psutil
@@ -10,6 +11,7 @@ from spectra.core import db, get_max_samples, plain
 from spectra.experiments import BerSpec, run_ber, worker_pool
 from spectra.experiments.convergence import ConvergenceSpec, run_convergence
 from spectra.experiments.plan import Case, Plan
+from spectra.experiments.summary import summarize
 from spectra.jobs import FINISHED, JobManager
 
 LONG = {"scheme": "16qam", "ebn0_db": [14.0, 15.0], "min_errors": 10**6, "max_bits": 10**9}
@@ -177,7 +179,12 @@ def test_convergence_matches_theory_and_does_not_depend_on_workers():
     # and noise · M(1-λ)/(1+λ) for RLS.
     assert lms.settled_db == pytest.approx(float(db(0.01 * mu * taps / (2 - mu * taps))), abs=0.7)
     assert rls.settled_db == pytest.approx(float(db(0.01 * taps * 0.01 / 1.99)), abs=0.7)
-    assert rls.settling_sample < lms.settling_sample
+    speed = {m["name"]: m["value"] for m in summarize("convergence", asdict(alone))}
+    assert 0 < speed["RLS, λ = 0.99: samples to reach −20 dB"]
+    assert (
+        speed["RLS, λ = 0.99: samples to reach −20 dB"]
+        < speed["LMS, μ = 0.02: samples to reach −20 dB"]
+    )
 
 
 def test_convergence_refuses_unlike_filters():
