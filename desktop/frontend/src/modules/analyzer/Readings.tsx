@@ -1,6 +1,9 @@
+import { Fragment } from "react";
+import { NumberField } from "../../components/controls";
 import { decibel, si } from "../../services/units";
 import { levelAt, offsetDb, useAnalyzer } from "../../stores/analyzer";
 
+const link = "text-ink-2 underline underline-offset-2 hover:text-ink";
 const head = "pb-1 text-left font-medium text-ink-3";
 
 export function Readings() {
@@ -49,21 +52,43 @@ export function Readings() {
         <Reading name="Power in span" value={`${decibel(live.span_power_db, 2)} dB`} />
         <Reading name="Noise density" value={live.noise_psd_db === null ? "–" : `${decibel(live.noise_psd_db)} dB/Hz`} />
         <Reading name="Occupied bandwidth" value={live.occupied ? si(live.occupied.width, "Hz", live.bin_width) : "–"} />
-        <Reading name="Resolution (ENBW)" value={si(live.enbw_hz, "Hz")} />
+        <Reading name="Record length" value={si(live.record_seconds, "s", undefined, 3)} />
         <Reading name="Bin spacing" value={si(live.bin_width, "Hz")} />
       </dl>
 
       <div>
-        <dl className="grid grid-cols-[1fr_auto] content-start gap-x-3">
-          <Reading name="Cursor A" value={cursors.a === null ? "–" : `${si(cursors.a, "Hz", live.bin_width)}, ${a === null ? "off screen" : `${decibel(a)} ${unit}`}`} />
-          <Reading name="Cursor B" value={cursors.b === null ? "–" : `${si(cursors.b, "Hz", live.bin_width)}, ${b === null ? "off screen" : `${decibel(b)} ${unit}`}`} />
-          <Reading name="B − A" value={both ? `${si(cursors.b! - cursors.a!, "Hz", live.bin_width)}, ${decibel(b! - a!)} dB` : "–"} />
-        </dl>
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2">
+          {(["a", "b"] as const).map((which) => {
+            const name = `Cursor ${which.toUpperCase()}`;
+            const f = cursors[which];
+            const level = at(f);
+            return f === null ? (
+              <Fragment key={which}>
+                <span className="text-ink-2">{name}</span>
+                <button type="button" className={`${link} col-span-2 h-5 justify-self-end`}
+                  onClick={() => setCursor(which, live.peaks[which === "a" ? 0 : 1]?.frequency ?? (live.low + live.high) / 2)}>
+                  Place
+                </button>
+              </Fragment>
+            ) : (
+              <Fragment key={which}>
+                <span className="text-ink-2">{name}</span>
+                <span className="justify-self-end">
+                  <NumberField look="bezel" wide={12} label={`${name} frequency`} value={f} unit="Hz" step={live.bin_width}
+                    format={(v) => si(v, "Hz", live.bin_width)} onChange={(v) => setCursor(which, v)} />
+                </span>
+                <span className="reading w-[82px] text-right">{level === null ? "off screen" : `${decibel(level)} ${unit}`}</span>
+              </Fragment>
+            );
+          })}
+          <span className="text-ink-2">B − A</span>
+          <span className="reading justify-self-end pr-1">{both ? si(cursors.b! - cursors.a!, "Hz", live.bin_width) : "–"}</span>
+          <span className="reading w-[82px] text-right">{both ? `${decibel(b! - a!)} dB` : "–"}</span>
+        </div>
         {cursors.a === null && cursors.b === null ? (
-          <p className="mt-1 text-ink-3">Click the spectrum to place A, Shift-click to place B.</p>
+          <p className="mt-1 text-ink-3">Or click the spectrum for A, Shift-click for B.</p>
         ) : (
-          <button type="button" className="mt-1 text-ink-2 underline underline-offset-2 hover:text-ink"
-            onClick={() => { setCursor("a", null); setCursor("b", null); }}>
+          <button type="button" className={`${link} mt-1`} onClick={() => { setCursor("a", null); setCursor("b", null); }}>
             Remove cursors
           </button>
         )}

@@ -13,7 +13,7 @@ class FskConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
     order: int = Field(2, description="2 or 4 tones")
-    sps: int = Field(8, ge=2, le=256)
+    sps: int = Field(8, ge=2, le=4096)
     h: float = Field(1.0, gt=0, le=8, description="Tone spacing over symbol rate")
     coherent: bool = Field(False, description="Coherent detection; the phase restarts per symbol")
 

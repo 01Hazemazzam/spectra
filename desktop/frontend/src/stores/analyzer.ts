@@ -30,6 +30,8 @@ export type Waterfall = {
   high: number;
   enbwHz: number;
   rowSeconds: number;
+  /** Sweep the newest rows belong to. */
+  sweep: number;
 };
 
 export type Quantity = "level" | "density";
@@ -89,11 +91,21 @@ const DEMO: Signal[] = [
   signal(6, { type: "noise", levelDb: -50 }),
 ];
 
-export const samplesPerSymbol = (fs: number, rate: number): number => Math.max(2, Math.round(fs / rate));
+/** The engine needs a whole number of samples per symbol, and FSK tones must fit in the band. */
+export const samplesPerSymbol = (fs: number, rate: number, scheme: string): number =>
+  Math.min(4096, Math.max(minSamplesPerSymbol(scheme), Math.round(fs / rate)));
+export const minSamplesPerSymbol = (scheme: string): number => (scheme === "4fsk" ? 5 : scheme === "2fsk" ? 3 : 2);
+
+/** False when the sampling rate or real samples leave no room for this signal. It is then not sent. */
+export function inBand(s: Signal, fs: number, iq: boolean): boolean {
+  if (s.type === "noise") return true;
+  const tops = s.type === "chirp" ? [s.frequency, s.frequencyEnd] : [s.frequency];
+  return tops.every((f) => Math.abs(f) < fs / 2 && (iq || f >= 0));
+}
 
 export function toScene(fs: number, iq: boolean, signals: Signal[]): Scene {
   const amplitude = (db: number) => 10 ** (db / 20) * (iq ? 1 : Math.SQRT2);
-  const on = signals.filter((s) => s.on);
+  const on = signals.filter((s) => s.on && inBand(s, fs, iq));
   return {
     fs, iq, seed: 1,
     components: on.flatMap((s): Scene["components"] => {
@@ -106,7 +118,7 @@ export function toScene(fs: number, iq: boolean, signals: Signal[]): Scene {
     carriers: on
       .filter((s) => s.type === "carrier")
       .map((s) => ({
-        scheme: s.scheme, frequency: s.frequency, power_db: s.levelDb, sps: samplesPerSymbol(fs, s.symbolRate),
+        scheme: s.scheme, frequency: s.frequency, power_db: s.levelDb, sps: samplesPerSymbol(fs, s.symbolRate, s.scheme),
         rolloff: s.rolloff, burst_period: s.burst ? s.burstPeriod : null, burst_duty: s.burstDuty,
       })),
   };
@@ -115,6 +127,7 @@ export function toScene(fs: number, iq: boolean, signals: Signal[]): Scene {
 export const useAnalyzer = create<Analyzer>((set, get) => {
   let busy = false;
   let again = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
 
   const request = () => {
     const s = get();
@@ -128,23 +141,27 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
       return;
     }
     busy = true;
+    clearTimeout(timer); // an edit replaces the sweep that was waiting
+    let failed = false;
     const began = performance.now();
     try {
       const response = await sweep(request());
       const { freqs, level_db, waterfall, ...rest } = response.traces[0]!;
       const live: Trace = { ...rest, x: unpack(freqs) as Float64Array, levelDb: unpack(level_db) as Float32Array };
-      set({ live, waterfall: scroll(get().waterfall, live, waterfall), computeMs: response.compute_ms, error: null });
+      set({ live, waterfall: scroll(get().waterfall, live, waterfall, response.sweep), computeMs: response.compute_ms, error: null });
     } catch (e) {
+      // A refused request keeps `running`: correcting the setting measures again and continues.
+      failed = true;
       if (e instanceof EngineOffline) useApp.getState().engineLost();
-      set({ running: false, error: (e as Error).message });
+      set({ error: (e as Error).message, ...(e instanceof EngineOffline && { running: false }) });
     } finally {
       busy = false;
     }
     if (again) {
       again = false;
       void measure();
-    } else if (get().running) {
-      setTimeout(() => {
+    } else if (get().running && !failed) {
+      timer = setTimeout(() => {
         if (!get().running) return;
         set({ sweepIndex: get().sweepIndex + 1 });
         void measure();
@@ -152,7 +169,7 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
     }
   }
 
-  function scroll(old: Waterfall | null, live: Trace, packed: TraceResponse["waterfall"]): Waterfall | null {
+  function scroll(old: Waterfall | null, live: Trace, packed: TraceResponse["waterfall"], sweep: number): Waterfall | null {
     if (!packed) return old;
     const [count, columns] = packed.shape as [number, number];
     const data = unpack(packed) as Float32Array;
@@ -161,8 +178,10 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
     const same =
       old !== null && old.low === live.low && old.high === live.high && old.enbwHz === live.enbw_hz &&
       old.rowSeconds === rowSeconds && old.rows[0]?.length === columns;
-    const rows = same && get().running ? [...fresh, ...old.rows].slice(0, WATERFALL_ROWS) : fresh;
-    return { rows, low: live.low, high: live.high, enbwHz: live.enbw_hz, rowSeconds };
+    // The same sweep measured again, after an edit, replaces its rows. Time must not run twice.
+    const past = !same ? [] : old.sweep === sweep ? old.rows.slice(count) : sweep === old.sweep + 1 ? old.rows : [];
+    const rows = [...fresh, ...past].slice(0, WATERFALL_ROWS);
+    return { rows, low: live.low, high: live.high, enbwHz: live.enbw_hz, rowSeconds, sweep };
   }
 
   const change = (patch: Partial<Analyzer>) => {
@@ -222,9 +241,10 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
     releaseHeld: () => set({ held: [] }),
     setCursor: (which, frequency) => set({ cursors: { ...get().cursors, [which]: frequency } }),
     exportCsv: async () => {
+      const { sweepIndex } = get(); // the sweep moves on while the engine writes the file
       try {
         const url = URL.createObjectURL(await sweepCsv(request()));
-        const link = Object.assign(document.createElement("a"), { href: url, download: `spectrum-sweep-${get().sweepIndex}.csv` });
+        const link = Object.assign(document.createElement("a"), { href: url, download: `spectrum-sweep-${sweepIndex}.csv` });
         link.click();
         URL.revokeObjectURL(url);
       } catch (e) {

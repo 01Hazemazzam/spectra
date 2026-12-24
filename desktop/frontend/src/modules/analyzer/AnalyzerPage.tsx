@@ -84,12 +84,12 @@ function BottomBezel() {
   const [center, span] = [(low + high) / 2, high - low];
   const step = span / 100;
   return (
-    <div className="flex h-7 items-center gap-4 border-y border-line bg-chassis px-3">
+    <div className="flex h-7 items-center gap-3 border-y border-line bg-chassis px-3">
       <Label text="Center">
-        <NumberField look="bezel" wide={14} label="Center frequency" value={center} unit="Hz" step={step} format={(v) => si(v, "Hz", step / 10)} onChange={(c) => setRange(c - span / 2, c + span / 2)} />
+        <NumberField look="bezel" wide={12} label="Center frequency" value={center} unit="Hz" step={step} format={(v) => si(v, "Hz", step / 10)} onChange={(c) => setRange(c - span / 2, c + span / 2)} />
       </Label>
       <Label text="Span">
-        <NumberField look="bezel" wide={14} label="Span" value={span} unit="Hz" min={1} format={(v) => si(v, "Hz")} onChange={(s) => setRange(center - s / 2, center + s / 2)} />
+        <NumberField look="bezel" wide={12} label="Span" value={span} unit="Hz" min={1} format={(v) => si(v, "Hz")} onChange={(s) => setRange(center - s / 2, center + s / 2)} />
       </Label>
       <button type="button" className="text-ink-2 underline underline-offset-2 hover:text-ink" onClick={fullSpan}>Full span</button>
       <Legend />
@@ -98,7 +98,6 @@ function BottomBezel() {
         <span title={live.averages < wanted ? "The sample limit does not allow more averages at this span" : undefined}>
           Averages <b className="reading font-normal text-ink">{live.averages < wanted ? `${live.averages} of ${wanted}` : live.averages}</b>
         </span>
-        <span>Record <b className="reading font-normal text-ink">{si(live.record_seconds, "s", undefined, 3)}</b></span>
       </div>
     </div>
   );
@@ -111,7 +110,7 @@ function Legend() {
     <div className="flex items-center gap-1.5 text-ink-2">
       Waterfall
       <span className="reading">{decibel(refDb - 10 * dbPerDiv, 0)}</span>
-      <span aria-hidden className="h-2 w-24 border border-line" style={{ background: HEAT_CSS[theme] }} />
+      <span aria-hidden className="h-2 w-16 border border-line" style={{ background: HEAT_CSS[theme] }} />
       <span className="reading">{decibel(refDb, 0)} {quantity === "density" ? "dB/Hz" : "dB"}</span>
     </div>
   );

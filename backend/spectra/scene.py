@@ -42,7 +42,7 @@ class Carrier(BaseModel):
         if self.scheme not in SCHEMES:
             raise ParameterError(f"Unknown modulation. Use one of: {', '.join(SCHEMES)}.")
         if self.scheme.endswith("fsk"):
-            FskConfig(order=int(self.scheme[0]), sps=min(self.sps, 256))
+            FskConfig(order=int(self.scheme[0]), sps=self.sps)
         return self
 
 

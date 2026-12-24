@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it } from "vitest";
-import { levelAt, offsetDb, samplesPerSymbol, strongestNear, toScene, type Trace, useAnalyzer } from "./analyzer";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as engine from "../services/engine";
+import { inBand, levelAt, offsetDb, samplesPerSymbol, strongestNear, toScene, type Trace, useAnalyzer } from "./analyzer";
 
 const trace = {
   x: Float64Array.of(0, 10, 20, 30), levelDb: Float32Array.of(-80, -80, -30, -80), enbw_hz: 1000, low: 0, high: 30,
@@ -33,5 +34,72 @@ it("builds a scene with the stated powers, for I/Q and real samples", () => {
   expect(toScene(2e6, true, [tone]).components[0]!.amplitude).toBeCloseTo(0.1);
   expect(toScene(2e6, false, [tone]).components[0]!.amplitude! ** 2 / 2).toBeCloseTo(0.01);
   expect(toScene(2e6, true, [{ ...tone, on: false }]).components).toEqual([]);
-  expect(samplesPerSymbol(2e6, 250e3)).toBe(8);
+  expect(samplesPerSymbol(2e6, 250e3, "qpsk")).toBe(8);
+  expect(samplesPerSymbol(1e6, 5e5, "4fsk")).toBe(5);
+});
+
+it("leaves out signals the band cannot carry, without changing them", () => {
+  const { signals } = useAnalyzer.getState();
+  const qpsk = signals[0]!;
+  expect([inBand(qpsk, 2e6, true), inBand(qpsk, 2e6, false), inBand(qpsk, 9e5, true)]).toEqual([true, false, false]);
+  expect(toScene(2e6, false, [qpsk]).carriers).toEqual([]);
+});
+
+describe("sweeping", () => {
+  const pack = (values: number[], dtype: "f4" | "f8", shape: number[]) => {
+    const bytes = new Uint8Array((dtype === "f8" ? Float64Array : Float32Array).from(values).buffer);
+    return { dtype, shape, data: btoa(String.fromCharCode(...bytes)) };
+  };
+  /** Every waterfall row carries the number of its sweep. */
+  const answer = async (request: { sweep: number }) => ({
+    sweep: request.sweep, compute_ms: 1,
+    traces: [{
+      freqs: pack([0, 1], "f8", [2]), level_db: pack([-10, -20], "f4", [2]), low: 0, high: 1, enbw_hz: 1, record_seconds: 1,
+      waterfall: pack([request.sweep, request.sweep], "f4", [2, 1]),
+    }],
+  });
+  const settle = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+  const rows = () => useAnalyzer.getState().waterfall!.rows.map((r) => r[0]);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.spyOn(engine, "sweep").mockImplementation(answer as never);
+    useAnalyzer.setState({ running: false, sweepIndex: 0, waterfall: null, error: null });
+  });
+  afterEach(async () => {
+    useAnalyzer.getState().stop();
+    await settle(1000);
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it("keeps one chain and one copy of every sweep when settings change while running", async () => {
+    useAnalyzer.getState().run();
+    await settle(10);
+    for (let i = 0; i < 5; i++) {
+      useAnalyzer.getState().configure({ peak_threshold_db: 10 + i });
+      await settle(10);
+    }
+    expect(rows()).toEqual([1, 1]);
+    const before = useAnalyzer.getState().sweepIndex;
+    await settle(900);
+    const passed = useAnalyzer.getState().sweepIndex - before;
+    expect(passed).toBeGreaterThanOrEqual(8);
+    expect(passed).toBeLessThanOrEqual(10);
+    const newest = useAnalyzer.getState().sweepIndex;
+    expect(rows()).toEqual(Array.from({ length: newest }, (_, i) => [newest - i, newest - i]).flat());
+  });
+
+  it("halts on a refused setting and continues once it is corrected", async () => {
+    useAnalyzer.getState().run();
+    await settle(10);
+    vi.mocked(engine.sweep).mockRejectedValueOnce(new engine.EngineError("Too narrow."));
+    useAnalyzer.getState().configure({ fft_size: 1 });
+    await settle(500);
+    expect(useAnalyzer.getState()).toMatchObject({ error: "Too narrow.", sweepIndex: 1 });
+    useAnalyzer.getState().configure({ fft_size: 2048 });
+    await settle(500);
+    expect(useAnalyzer.getState().error).toBeNull();
+    expect(useAnalyzer.getState().sweepIndex).toBeGreaterThan(3);
+  });
 });

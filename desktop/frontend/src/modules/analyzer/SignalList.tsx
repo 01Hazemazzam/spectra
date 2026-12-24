@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { NumberField, Row, Section, Segmented, Select, Toggle } from "../../components/controls";
 import { decibel, si } from "../../services/units";
-import { samplesPerSymbol, type Signal, useAnalyzer } from "../../stores/analyzer";
+import { inBand, minSamplesPerSymbol, samplesPerSymbol, type Signal, useAnalyzer } from "../../stores/analyzer";
 
 const SCHEMES = [
   ["bpsk", "BPSK"], ["qpsk", "QPSK"], ["8psk", "8PSK"], ["16qam", "16-QAM"], ["64qam", "64-QAM"],
@@ -40,9 +40,10 @@ export function SignalList() {
               <input type="checkbox" className="size-3.5 accent-ink" checked={s.on} aria-label={`${nameOf(s)} on`}
                 onChange={(e) => editSignal(s.id, { on: e.target.checked })} />
               <button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}
-                className={`grid flex-1 grid-cols-[52px_1fr_52px] items-baseline text-left hover:text-ink ${s.on ? "" : "opacity-45"}`}>
+                title={inBand(s, fs, iq) ? undefined : "Not measured: this sampling rate and sample type cannot carry its frequency"}
+                className={`grid flex-1 grid-cols-[52px_1fr_52px] items-baseline text-left hover:text-ink ${s.on && inBand(s, fs, iq) ? "" : "opacity-55"}`}>
                 <span>{nameOf(s)}</span>
-                <span className="reading text-right text-ink-2">{s.type === "noise" ? "whole band" : si(s.frequency, "Hz")}</span>
+                <span className="reading text-right text-ink-2">{s.type === "noise" ? "whole band" : inBand(s, fs, iq) ? si(s.frequency, "Hz") : "out of band"}</span>
                 <span className="reading text-right text-ink-2">{decibel(s.levelDb, 0)} dB</span>
               </button>
             </div>
@@ -67,7 +68,7 @@ function Editor({ signal: s, fs, iq, edit, remove }: {
 }) {
   const top = fs / 2 - 1;
   const bottom = iq ? -top : 0;
-  const actualRate = fs / samplesPerSymbol(fs, s.symbolRate);
+  const actualRate = fs / samplesPerSymbol(fs, s.symbolRate, s.scheme);
   return (
     <div className="px-2 pt-1">
       {s.type === "carrier" && (
@@ -91,7 +92,7 @@ function Editor({ signal: s, fs, iq, edit, remove }: {
       {s.type === "carrier" && (
         <>
           <Row label="Symbol rate">
-            <NumberField label="Symbol rate" value={actualRate} unit="Bd" min={fs / 2000} max={fs / (s.scheme === "4fsk" ? 5 : s.scheme === "2fsk" ? 3 : 2)}
+            <NumberField label="Symbol rate" value={actualRate} unit="Bd" min={fs / 2000} max={fs / minSamplesPerSymbol(s.scheme)}
               onChange={(symbolRate) => edit({ symbolRate })} />
           </Row>
           {!s.scheme.endsWith("fsk") && (

@@ -96,3 +96,9 @@ def test_bad_scenes():
         Scene(carriers=[Carrier(frequency=6e5)])
     with pytest.raises(ValueError, match="centre frequency"):
         measure(Scene(components=[NOISE]), AnalyzerSettings(center=2e6))
+
+
+def test_slow_fsk_carrier_is_rendered():
+    scene = Scene(components=[NOISE], carriers=[Carrier(scheme="2fsk", sps=1000)])
+    m = measure(scene, AnalyzerSettings(fft_size=8192))
+    assert float(m.span_power) == pytest.approx(1.0, rel=0.05)

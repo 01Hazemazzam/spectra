@@ -1,5 +1,5 @@
 import { useMemo, useRef } from "react";
-import { decibel, si } from "../../services/units";
+import { decibel, si, ticks } from "../../services/units";
 import { levelAt, offsetDb, strongestNear, type Trace, useAnalyzer } from "../../stores/analyzer";
 import { Plot } from "../../visualizations/Plot";
 import { frequencyTicks, MARGIN, usePlotTheme } from "../../visualizations/theme";
@@ -62,6 +62,8 @@ export function SpectrumPlot() {
     const top = refDb;
     const bottom = refDb - DIVISIONS * dbPerDiv;
     const linearTop = live ? roundUp(1.05 * scale(live.levelDb.reduce((m, v) => Math.max(m, v), -Infinity) + offset(live))) : 1;
+    const power = 3 * Math.floor(Math.log10(linearTop) / 3);
+    const steps = ticks(0, linearTop, 5);
     return [traces, {
       margin: { ...MARGIN, t: 8, b: 24 }, paper_bgcolor: "transparent", plot_bgcolor: theme.screen, showlegend: false,
       hovermode: "x", hoverdistance: 30, hoverlabel: theme.hover, dragmode: "zoom", font: theme.reading,
@@ -69,8 +71,10 @@ export function SpectrumPlot() {
       xaxis: { ...theme.axis, range: live ? [live.low, live.high] : [0, 1], ...(live && frequencyTicks(live.low, live.high)), hoverformat: ".7~s", ticksuffix: "Hz", uirevision: `${live?.low}|${live?.high}` },
       yaxis: {
         ...theme.axis, fixedrange: true,
-        ...(linear ? { range: [0, linearTop], tickformat: "~g", exponentformat: "power", nticks: 6 } : { range: [bottom, top], tick0: top, dtick: dbPerDiv }),
-        title: { text: quantity === "density" ? `Density (${unit})` : linear ? "Power (relative)" : "Level (dB)", font: theme.title, standoff: 6 },
+        ...(linear ? { range: [0, linearTop], tickmode: "array", tickvals: steps, ticktext: steps.map((v) => String(+(v / 10 ** power).toPrecision(3))) } : { range: [bottom, top], tick0: top, dtick: dbPerDiv }),
+        title: { text: linear
+          ? `${quantity === "density" ? "Density (1/Hz" : "Power (relative"}${power ? `, ×10<sup>${String(power).replace("-", "−")}</sup>` : ""})`
+          : quantity === "density" ? "Density (dB/Hz)" : "Power (dB)", font: theme.title, standoff: 6 },
       },
     }];
   }, [theme, live, held, quantity, linear, refDb, dbPerDiv, show, cursors]);
