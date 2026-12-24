@@ -192,7 +192,14 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
       get().configure(full ? { center: null, span: null } : { center, span });
     },
     fullSpan: () => get().configure({ center: null, span: null }),
-    display: (patch) => set(patch),
+    display: (patch) => {
+      const { quantity, live, refDb, dbPerDiv } = get();
+      set(patch);
+      if (!patch.quantity || patch.quantity === quantity || !live) return;
+      // Same picture, other unit: move the reference by the resolution bandwidth, in whole divisions.
+      const shift = Math.round((10 * Math.log10(live.enbw_hz)) / dbPerDiv) * dbPerDiv;
+      set({ refDb: refDb + (patch.quantity === "density" ? -shift : shift) });
+    },
     addSignal: (type) => {
       const { signals, live, fs, iq } = get();
       const id = Math.max(0, ...signals.map((s) => s.id)) + 1;
@@ -226,6 +233,19 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
     },
   };
 });
+
+/** What to add to a level in dB to get the quantity on screen. */
+export const offsetDb = (quantity: Quantity, enbwHz: number): number =>
+  quantity === "density" ? -10 * Math.log10(enbwHz) : 0;
+
+/** The strongest displayed point within `reach` Hz, so a click near a narrow tone lands on it. */
+export function strongestNear(trace: Trace, frequency: number, reach: number): number {
+  let best = -1;
+  trace.x.forEach((f, i) => {
+    if (Math.abs(f - frequency) <= reach && (best < 0 || trace.levelDb[i]! > trace.levelDb[best]!)) best = i;
+  });
+  return best < 0 ? frequency : trace.x[best]!;
+}
 
 /** Level at a frequency, linear between the displayed points. Null outside the trace. */
 export function levelAt(trace: Trace, frequency: number): number | null {

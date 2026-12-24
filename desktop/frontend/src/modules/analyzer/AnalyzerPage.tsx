@@ -56,7 +56,7 @@ function TopBezel() {
           <Button onClick={single}>Single sweep</Button>
         </div>
         <Label text="Reference">
-          <NumberField look="bezel" label="Reference level" value={refDb} unit="dB" min={-200} max={100} step={5} format={(v) => `${decibel(v, 0)} dB`} onChange={(v) => display({ refDb: v })} />
+          <NumberField look="bezel" label="Reference level" value={refDb} unit={quantity === "density" ? "dB/Hz" : "dB"} min={-200} max={100} step={5} format={(v) => `${decibel(v, 0)} ${quantity === "density" ? "dB/Hz" : "dB"}`} wide={10} onChange={(v) => display({ refDb: v })} />
         </Label>
         <Label text="Scale">
           <NumberField look="bezel" label="Scale per division" value={dbPerDiv} unit="dB" min={1} max={20} step={1} format={(v) => `${decibel(v, 0)} dB`} onChange={(v) => display({ dbPerDiv: v })} />
@@ -86,10 +86,10 @@ function BottomBezel() {
   return (
     <div className="flex h-7 items-center gap-4 border-y border-line bg-chassis px-3">
       <Label text="Center">
-        <NumberField look="bezel" label="Center frequency" value={center} unit="Hz" step={step} format={(v) => si(v, "Hz", step / 10)} onChange={(c) => setRange(c - span / 2, c + span / 2)} />
+        <NumberField look="bezel" wide={14} label="Center frequency" value={center} unit="Hz" step={step} format={(v) => si(v, "Hz", step / 10)} onChange={(c) => setRange(c - span / 2, c + span / 2)} />
       </Label>
       <Label text="Span">
-        <NumberField look="bezel" label="Span" value={span} unit="Hz" min={1} onChange={(s) => setRange(center - s / 2, center + s / 2)} />
+        <NumberField look="bezel" wide={14} label="Span" value={span} unit="Hz" min={1} format={(v) => si(v, "Hz")} onChange={(s) => setRange(center - s / 2, center + s / 2)} />
       </Label>
       <button type="button" className="text-ink-2 underline underline-offset-2 hover:text-ink" onClick={fullSpan}>Full span</button>
       <Legend />
@@ -106,13 +106,13 @@ function BottomBezel() {
 
 function Legend() {
   const theme = useApp((s) => s.theme);
-  const { refDb, dbPerDiv } = useAnalyzer();
+  const { refDb, dbPerDiv, quantity } = useAnalyzer();
   return (
     <div className="flex items-center gap-1.5 text-ink-2">
       Waterfall
       <span className="reading">{decibel(refDb - 10 * dbPerDiv, 0)}</span>
       <span aria-hidden className="h-2 w-24 border border-line" style={{ background: HEAT_CSS[theme] }} />
-      <span className="reading">{decibel(refDb, 0)} dB</span>
+      <span className="reading">{decibel(refDb, 0)} {quantity === "density" ? "dB/Hz" : "dB"}</span>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { tickLabels, ticks } from "../../services/units";
-import { useAnalyzer, WATERFALL_ROWS } from "../../stores/analyzer";
+import { offsetDb, useAnalyzer, WATERFALL_ROWS } from "../../stores/analyzer";
 import { Plot } from "../../visualizations/Plot";
 import { frequencyTicks, MARGIN, usePlotTheme } from "../../visualizations/theme";
 
@@ -9,6 +9,7 @@ export function WaterfallPlot() {
   const waterfall = useAnalyzer((s) => s.waterfall);
   const refDb = useAnalyzer((s) => s.refDb);
   const dbPerDiv = useAnalyzer((s) => s.dbPerDiv);
+  const quantity = useAnalyzer((s) => s.quantity);
   const range = 10 * dbPerDiv;
 
   const [data, layout] = useMemo(() => {
@@ -16,11 +17,12 @@ export function WaterfallPlot() {
     const columns = w?.rows[0]?.length ?? 1;
     const step = w ? (w.high - w.low) / columns : 1;
     const total = (w?.rowSeconds ?? 1) * WATERFALL_ROWS;
+    const top = w ? refDb - offsetDb(quantity, w.enbwHz) : refDb; // rows hold levels, not densities
     const data = w
       ? [{
           type: "heatmap", z: w.rows, x0: w.low + step / 2, dx: step, y0: w.rowSeconds / 2, dy: w.rowSeconds,
-          zmin: refDb - range, zmax: refDb, zauto: false, colorscale: theme.heat, zsmooth: false, showscale: false,
-          hovertemplate: "%{x:.6~s}Hz, %{y:.4~s}s ago<br>%{z:.1f} dB<extra></extra>",
+          zmin: top - range, zmax: top, zauto: false, colorscale: theme.heat, zsmooth: false, showscale: false,
+          hovertemplate: "%{x:.6~s}Hz, %{y:.4~s}s ago<br>Power %{z:.1f} dB<extra></extra>",
         }]
       : [];
     return [data, {
@@ -36,7 +38,7 @@ export function WaterfallPlot() {
         title: { text: "Time ago (s)", font: theme.title, standoff: 6 },
       },
     }];
-  }, [theme, waterfall, refDb, range]);
+  }, [theme, waterfall, refDb, range, quantity]);
 
   return <Plot className="size-full" data={data} layout={layout} label="Waterfall: level against frequency and time, newest at the top" />;
 }

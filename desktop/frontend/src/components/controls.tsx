@@ -12,13 +12,15 @@ type NumberProps = {
   max?: number;
   step?: number;
   onChange: (value: number) => void;
+  /** Bezel width in characters. Fixed, so the controls beside it do not move. */
+  wide?: number;
   /** bezel: looks like printed text on the instrument until it is touched. */
   look?: "field" | "bezel";
   format?: (value: number) => string;
 };
 
 /** Accepts engineering notation such as "200k" or "1.5 MHz". Arrow keys step, Esc restores. */
-export function NumberField({ label, value, unit = "", min = -Infinity, max = Infinity, step, onChange, look = "field", format }: NumberProps) {
+export function NumberField({ label, value, unit = "", min = -Infinity, max = Infinity, step, onChange, look = "field", wide = 8, format }: NumberProps) {
   const show = format ?? ((v: number) => si(v, unit, undefined, 7));
   const [draft, setDraft] = useState<string | null>(null);
   const [wrong, setWrong] = useState(false);
@@ -53,7 +55,7 @@ export function NumberField({ label, value, unit = "", min = -Infinity, max = In
           ? "h-5 rounded-control border border-transparent border-b-line bg-transparent px-1 text-ink hover:border-ink-3 focus:bg-raised"
           : `${box} w-full`
       }`}
-      style={look === "bezel" ? { width: `${Math.max(text.length, 5) + 2}ch` } : undefined}
+      style={look === "bezel" ? { width: `${wide}ch` } : undefined}
       value={text}
       spellCheck={false}
       onChange={(e) => setDraft(e.target.value)}

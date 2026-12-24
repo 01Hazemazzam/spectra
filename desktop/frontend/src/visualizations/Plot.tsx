@@ -19,7 +19,7 @@ export function Plot({ data, layout, label, on, className }: Props) {
     const el = box.current!;
     let first = !el.classList.contains("js-plotly-plot");
     void Plotly.react(el, data, layout, {
-      displayModeBar: false, doubleClick: false, responsive: false, scrollZoom: false,
+      displayModeBar: false, showTips: false, doubleClick: false, responsive: false, scrollZoom: false,
     }).then((plot: PlotElement) => {
       if (!first) return;
       first = false;
