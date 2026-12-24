@@ -14,7 +14,7 @@ type NumberProps = {
   onChange: (value: number) => void;
   /** Bezel width in characters. Fixed, so the controls beside it do not move. */
   wide?: number;
-  /** bezel: looks like printed text on the instrument until it is touched. */
+  /** bezel: sits on the border of the screen, as wide as its reading. */
   look?: "field" | "bezel";
   format?: (value: number) => string;
 };
@@ -49,10 +49,10 @@ export function NumberField({ label, value, unit = "", min = -Infinity, max = In
       ref={input}
       aria-label={label}
       aria-invalid={wrong}
-      title={wrong ? `Not a number. Try ${show(value)}` : undefined}
+      title={wrong ? `Not a number. Try ${show(value)}` : step ? "Type a value such as " + show(value) + ". Arrow keys step, with Shift ten times." : undefined}
       className={`reading text-right ${wrong ? "!border-critical" : ""} ${
         look === "bezel"
-          ? "h-5 rounded-control border border-transparent border-b-line bg-transparent px-1 text-ink hover:border-ink-3 focus:bg-raised"
+          ? "h-[22px] rounded-control border border-line bg-raised px-1.5 text-[13px] text-ink hover:border-ink-3"
           : `${box} w-full`
       }`}
       style={look === "bezel" ? { width: `${wide}ch` } : undefined}
@@ -126,20 +126,30 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
   );
 }
 
-export function Button({ children, onClick, strong, disabled, title }: {
-  children: ReactNode; onClick: () => void; strong?: boolean; disabled?: boolean; title?: string;
+export function Button({ children, onClick, disabled, title, label }: {
+  children: ReactNode; onClick: () => void; disabled?: boolean; title?: string; label?: string;
 }) {
   return (
     <button
       type="button"
       title={title}
+      aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className={`h-6 rounded-control border px-2.5 text-[12.5px] whitespace-nowrap disabled:opacity-40 ${
-        strong ? "border-ink bg-ink font-semibold text-chassis" : "border-line bg-raised text-ink enabled:hover:border-ink-3"
-      }`}
+      className="h-[22px] rounded-control border border-line bg-raised px-2 text-[12.5px] whitespace-nowrap text-ink enabled:hover:border-ink-3 disabled:opacity-40"
     >
       {children}
+    </button>
+  );
+}
+
+/** Starts and stops a measurement. The lamp shows that it runs; the text says what a press will do. */
+export function RunButton({ running, onClick }: { running: boolean; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick}
+      className="flex h-[22px] w-[62px] items-center gap-2 rounded-control border border-line bg-raised px-2 font-semibold text-ink hover:border-ink-3">
+      <span aria-hidden className={`size-2 rounded-full ${running ? "bg-good" : "border border-ink-3"}`} />
+      {running ? "Stop" : "Run"}
     </button>
   );
 }

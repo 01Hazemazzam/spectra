@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { tickLabels, ticks } from "../services/units";
+import { axisTicks } from "../services/units";
 import { useApp } from "../stores/app";
 
 /** Plotly needs plain colours, so the CSS variables are read once per theme. */
@@ -8,12 +8,12 @@ export function usePlotTheme() {
   return useMemo(() => {
     const css = getComputedStyle(document.documentElement);
     const v = (name: string) => css.getPropertyValue(`--${name}`).trim();
-    const reading = { family: '"B612", Consolas, sans-serif', size: 10.5, color: v("ink-2") };
+    const reading = { family: '"B612", Consolas, sans-serif', size: 11.5, color: v("ink-2") };
     return {
-      screen: v("screen"), grid: v("grid"), line: v("line"), ink: v("ink"), ink2: v("ink-2"), ink3: v("ink-3"),
+      screen: v("screen"), chassis: v("chassis"), grid: v("grid"), line: v("line"), ink: v("ink"), ink2: v("ink-2"), ink3: v("ink-3"),
       traces: [v("trace-1"), v("trace-2"), v("trace-3"), v("trace-4")],
       reading,
-      title: { family: '"Barlow Semi Condensed", sans-serif', size: 12, color: v("ink-3") },
+      title: { family: '"Barlow Semi Condensed", sans-serif', size: 13, color: v("ink-2") },
       axis: {
         gridcolor: v("grid"), linecolor: v("line"), zeroline: false, showline: true, mirror: true,
         ticks: "outside", ticklen: 4, tickcolor: v("line"), tickfont: reading,
@@ -29,11 +29,11 @@ export function usePlotTheme() {
 }
 
 /** Shared by the spectrum and the waterfall, so their frequency axes line up. */
-export const MARGIN = { l: 58, r: 26 };
+export const MARGIN = { l: 62, r: 30 };
 
-export function frequencyTicks(low: number, high: number) {
-  const tickvals = ticks(low, high);
-  return { tickmode: "array", tickvals, ticktext: tickLabels(tickvals, "Hz") };
+export function ticksOf(low: number, high: number, unit: string, count?: number) {
+  const { values, labels, unit: prefixed } = axisTicks(low, high, unit, count);
+  return { unit: prefixed, axis: { tickmode: "array", tickvals: values, ticktext: labels } };
 }
 
 /** The colour scale as a CSS gradient, for the legend. */

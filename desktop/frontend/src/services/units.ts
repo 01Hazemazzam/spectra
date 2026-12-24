@@ -41,15 +41,19 @@ export function ticks(low: number, high: number, count = 10): number[] {
   const raw = (high - low) / count;
   if (!(raw > 0) || !Number.isFinite(raw)) return [];
   const size = 10 ** Math.floor(Math.log10(raw));
-  const step = size * ([1, 2, 5, 10].find((m) => m * size >= raw * 0.999) ?? 10);
+  const step = size * ([1, 2, 5, 10].find((m) => m * size >= raw * 0.8) ?? 10);
   const first = Math.ceil(low / step - 1e-9);
   const last = Math.floor(high / step + 1e-9);
   return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step || 0);
 }
 
-/** Tick labels with one prefix each and no more digits than the step needs. */
-export function tickLabels(values: number[], unit: string): string[] {
-  return values.map((v) => si(v, unit, undefined, 7));
+/** Ticks with one prefix for the whole axis: bare numbers, and the unit for the title. */
+export function axisTicks(low: number, high: number, unit: string, count = 10) {
+  const top = Math.max(Math.abs(low), Math.abs(high));
+  const [factor, prefix] = PREFIXES.find(([f]) => top >= f * 0.99999999) ?? [1, ""];
+  const values = ticks(low, high, count);
+  const labels = values.map((v) => String(+(v / factor).toPrecision(9)).replace("-", "−"));
+  return { values, labels, unit: prefix + unit };
 }
 
 export const decibel = (v: number, decimals = 1): string => v.toFixed(decimals).replace("-", "−");

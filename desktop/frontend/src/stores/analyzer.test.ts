@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as engine from "../services/engine";
-import { inBand, levelAt, offsetDb, samplesPerSymbol, strongestNear, toScene, type Trace, useAnalyzer } from "./analyzer";
+import { cursorLevel, heatRange, inBand, levelAt, offsetDb, samplesPerSymbol, strongestNear, toScene, type Trace, useAnalyzer } from "./analyzer";
 
 const trace = {
-  x: Float64Array.of(0, 10, 20, 30), levelDb: Float32Array.of(-80, -80, -30, -80), enbw_hz: 1000, low: 0, high: 30,
+  x: Float64Array.of(0, 10, 20, 30), levelDb: Float32Array.of(-80, -80, -30, -80), enbw_hz: 1000, low: 0, high: 30, bin_width: 1, peaks: [],
 } as unknown as Trace;
 
 beforeEach(() => useAnalyzer.setState({ live: trace, quantity: "level", refDb: 0, dbPerDiv: 10 }));
@@ -18,6 +18,20 @@ it("reads levels between points and refuses to guess outside", () => {
 it("snaps a click to the strongest point within reach only", () => {
   expect(strongestNear(trace, 13, 8)).toBe(20);
   expect(strongestNear(trace, 13, 2)).toBe(13);
+});
+
+it("puts a cursor on the peak itself when one is within reach", () => {
+  const peaks = [{ frequency: 20.4, level_db: -29.5, snr_db: 40 }];
+  const t = { ...trace, peaks };
+  expect(strongestNear(t, 13, 8)).toBe(20.4);
+  expect(cursorLevel(t, 20.4)).toBe(-29.5);
+  expect(cursorLevel(t, 10)).toBeCloseTo(-80);
+});
+
+it("fits the waterfall colours to the noise and the strongest signal", () => {
+  const w = { rows: [Float32Array.of(-81, -33.2)] } as never;
+  expect(heatRange(w, -80)).toEqual([-85, -30]);
+  expect(heatRange(w, null)).toEqual([-90, -30]);
 });
 
 it("keeps the picture in place when switching between power and density", () => {
@@ -54,7 +68,7 @@ describe("sweeping", () => {
   const answer = async (request: { sweep: number }) => ({
     sweep: request.sweep, compute_ms: 1,
     traces: [{
-      freqs: pack([0, 1], "f8", [2]), level_db: pack([-10, -20], "f4", [2]), low: 0, high: 1, enbw_hz: 1, record_seconds: 1,
+      freqs: pack([0, 1], "f8", [2]), level_db: pack([-10, -20], "f4", [2]), low: 0, high: 1, enbw_hz: 1, record_seconds: 1, peaks: [], bin_width: 1,
       waterfall: pack([request.sweep, request.sweep], "f4", [2, 1]),
     }],
   });

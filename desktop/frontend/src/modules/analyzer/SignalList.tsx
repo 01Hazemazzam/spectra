@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { NumberField, Row, Section, Segmented, Select, Toggle } from "../../components/controls";
+import { Button, NumberField, Row, Section, Segmented, Select, Toggle } from "../../components/controls";
 import { decibel, si } from "../../services/units";
 import { inBand, minSamplesPerSymbol, samplesPerSymbol, type Signal, useAnalyzer } from "../../stores/analyzer";
 
@@ -41,7 +41,7 @@ export function SignalList() {
                 onChange={(e) => editSignal(s.id, { on: e.target.checked })} />
               <button type="button" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}
                 title={inBand(s, fs, iq) ? undefined : "Not measured: this sampling rate and sample type cannot carry its frequency"}
-                className={`grid flex-1 grid-cols-[52px_1fr_52px] items-baseline text-left hover:text-ink ${s.on && inBand(s, fs, iq) ? "" : "opacity-55"}`}>
+                className={`grid flex-1 grid-cols-[52px_1fr_58px] items-baseline text-left hover:text-ink ${s.on && inBand(s, fs, iq) ? "" : "opacity-55"}`}>
                 <span>{nameOf(s)}</span>
                 <span className="reading text-right text-ink-2">{s.type === "noise" ? "whole band" : inBand(s, fs, iq) ? si(s.frequency, "Hz") : "out of band"}</span>
                 <span className="reading text-right text-ink-2">{decibel(s.levelDb, 0)} dB</span>
@@ -114,7 +114,7 @@ function Editor({ signal: s, fs, iq, edit, remove }: {
           )}
         </>
       )}
-      <button type="button" className="mt-1 text-ink-2 underline underline-offset-2 hover:text-ink" onClick={remove}>Remove</button>
+      <div className="mt-1"><Button onClick={remove}>Remove signal</Button></div>
     </div>
   );
 }

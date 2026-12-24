@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decibel, parseSi, si, ticks } from "./units";
+import { axisTicks, decibel, parseSi, si, ticks } from "./units";
 
 describe("si", () => {
   it("uses engineering prefixes", () => {
@@ -33,8 +33,11 @@ describe("parseSi", () => {
 
 it("places round ticks", () => {
   expect(ticks(-1e6, 1e6)).toEqual([-1e6, -8e5, -6e5, -4e5, -2e5, 0, 2e5, 4e5, 6e5, 8e5, 1e6]);
-  expect(ticks(376_000, 388_000)).toEqual([376e3, 378e3, 380e3, 382e3, 384e3, 386e3, 388e3]);
+  expect(ticks(376_000, 388_000)).toEqual([376e3, 377e3, 378e3, 379e3, 380e3, 381e3, 382e3, 383e3, 384e3, 385e3, 386e3, 387e3, 388e3]);
   expect(ticks(5, 5)).toEqual([]);
+  expect(axisTicks(-1e6, 1e6, "Hz", 4)).toEqual({
+    values: [-1e6, -5e5, 0, 5e5, 1e6], labels: ["−1", "−0.5", "0", "0.5", "1"], unit: "MHz",
+  });
 });
 
 it("prints a real minus sign", () => expect(decibel(-12.34)).toBe("−12.3"));

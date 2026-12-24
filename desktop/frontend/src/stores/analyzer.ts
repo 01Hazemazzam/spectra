@@ -46,6 +46,8 @@ type Analyzer = {
   linear: boolean;
   refDb: number;
   dbPerDiv: number;
+  /** Waterfall colour range as power in dB; null follows the signal. */
+  heat: [number, number] | null;
   show: { peaks: boolean; noise: boolean; occupied: boolean };
   running: boolean;
   sweepIndex: number;
@@ -60,7 +62,7 @@ type Analyzer = {
   setBand: (fs: number, iq: boolean) => void;
   setRange: (low: number, high: number) => void;
   fullSpan: () => void;
-  display: (change: Partial<Pick<Analyzer, "quantity" | "linear" | "refDb" | "dbPerDiv" | "show">>) => void;
+  display: (change: Partial<Pick<Analyzer, "quantity" | "linear" | "refDb" | "dbPerDiv" | "heat" | "show">>) => void;
   addSignal: (type: Signal["type"]) => number;
   editSignal: (id: number, change: Partial<Signal>) => void;
   removeSignal: (id: number) => void;
@@ -195,7 +197,7 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
       fft_size: 2048, window: "blackman", beta: 8.6, overlap: 0.5, averages: 16, detector: "mean",
       center: null, span: null, peak_threshold_db: 15, peak_excursion_db: 6, max_peaks: 6, occupied_fraction: 0.99, waterfall_rows: 4,
     },
-    quantity: "level", linear: false, refDb: 0, dbPerDiv: 10,
+    quantity: "level", linear: false, refDb: 0, dbPerDiv: 10, heat: null,
     show: { peaks: true, noise: true, occupied: false },
     running: false, sweepIndex: 0, live: null, held: [], waterfall: null, cursors: { a: null, b: null },
     computeMs: 0, error: null,
@@ -260,11 +262,28 @@ export const offsetDb = (quantity: Quantity, enbwHz: number): number =>
 
 /** The strongest displayed point within `reach` Hz, so a click near a narrow tone lands on it. */
 export function strongestNear(trace: Trace, frequency: number, reach: number): number {
+  const near = trace.peaks.filter((p) => Math.abs(p.frequency - frequency) <= reach);
+  if (near.length) return near.reduce((a, b) => (b.level_db > a.level_db ? b : a)).frequency;
   let best = -1;
   trace.x.forEach((f, i) => {
     if (Math.abs(f - frequency) <= reach && (best < 0 || trace.levelDb[i]! > trace.levelDb[best]!)) best = i;
   });
   return best < 0 ? frequency : trace.x[best]!;
+}
+
+/** A cursor on a listed peak reads the peak itself, between the bins, so both always agree. */
+export function cursorLevel(trace: Trace, frequency: number): number | null {
+  const peak = trace.peaks.find((p) => Math.abs(p.frequency - frequency) <= trace.bin_width);
+  return peak ? peak.level_db : levelAt(trace, frequency);
+}
+
+/** Waterfall colours from just under the noise to just over the strongest signal, in 5 dB steps. */
+export function heatRange(waterfall: Waterfall, noiseDb: number | null): [number, number] {
+  let high = -Infinity;
+  for (const row of waterfall.rows) for (const v of row) if (v > high) high = v;
+  const top = 5 * Math.ceil((high + 1) / 5);
+  const bottom = noiseDb === null ? top - 60 : 5 * Math.floor((noiseDb - 5) / 5);
+  return [Math.min(bottom, top - 20), top];
 }
 
 /** Level at a frequency, linear between the displayed points. Null outside the trace. */

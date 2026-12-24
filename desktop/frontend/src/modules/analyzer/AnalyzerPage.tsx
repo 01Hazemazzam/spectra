@@ -1,12 +1,14 @@
 import { useEffect } from "react";
-import { Button, NumberField, Row, Section, Segmented, Select, Toggle } from "../../components/controls";
+import { Button, NumberField, Row, RunButton, Section, Segmented, Select, Toggle } from "../../components/controls";
 import { decibel, si } from "../../services/units";
-import { useAnalyzer } from "../../stores/analyzer";
+import { offsetDb, useAnalyzer } from "../../stores/analyzer";
 import { useApp } from "../../stores/app";
 import { HEAT_CSS } from "../../visualizations/theme";
+import { savePlot } from "../../visualizations/Plot";
 import { Readings } from "./Readings";
 import { SignalList } from "./SignalList";
 import { SpectrumPlot } from "./SpectrumPlot";
+import { useHeat } from "./useHeat";
 import { WaterfallPlot } from "./WaterfallPlot";
 
 const FFT_SIZES = Array.from({ length: 12 }, (_, i) => 2 ** (i + 7)).map((n) => ({ value: n, label: n.toLocaleString("en-US") }));
@@ -35,10 +37,10 @@ export function AnalyzerPage() {
         <Readings />
       </div>
       <aside aria-label="Settings" className="min-h-0 overflow-y-auto border-l border-line bg-chassis">
-        <SignalList />
         <Resolution />
         <Markers />
         <Traces />
+        <SignalList />
       </aside>
     </div>
   );
@@ -52,7 +54,7 @@ function TopBezel() {
     <div className="border-b border-line bg-chassis">
       <div className="flex h-9 items-center gap-4 px-3">
         <div className="flex gap-1.5">
-          <Button strong onClick={running ? stop : run}>{running ? "Stop" : "Run"}</Button>
+          <RunButton running={running} onClick={running ? stop : run} />
           <Button onClick={single}>Single sweep</Button>
         </div>
         <Label text="Reference">
@@ -60,14 +62,15 @@ function TopBezel() {
         </Label>
         <Label text="Scale">
           <NumberField look="bezel" label="Scale per division" value={dbPerDiv} unit="dB" min={1} max={20} step={1} format={(v) => `${decibel(v, 0)} dB`} onChange={(v) => display({ dbPerDiv: v })} />
-          <span className="-ml-1 text-ink-3">/div</span>
+          <span>/div</span>
         </Label>
         <div className="ml-auto flex gap-2">
           <Segmented label="Quantity" value={quantity} onChange={(q) => display({ quantity: q })}
             options={[{ value: "level", label: "Power" }, { value: "density", label: "PSD" }]} />
           <Segmented label="Vertical scale" value={linear ? "linear" : "db"} onChange={(v) => display({ linear: v === "linear" })}
             options={[{ value: "db", label: "dB" }, { value: "linear", label: "Linear" }]} />
-          <Button onClick={() => void exportCsv()} title="Every bin of this sweep, with the settings">Export CSV</Button>
+          <Button onClick={() => void exportCsv()} title="Every bin of this sweep, with the settings">Save CSV</Button>
+          <Button onClick={() => void savePlot("spectrum", `spectrum-sweep-${useAnalyzer.getState().sweepIndex}`)} title="The spectrum as a PNG picture">Save image</Button>
         </div>
       </div>
       {error && <p role="alert" className="border-t border-line px-3 py-1.5 text-critical">{error}</p>}
@@ -79,21 +82,21 @@ function BottomBezel() {
   const live = useAnalyzer((s) => s.live);
   const wanted = useAnalyzer((s) => s.settings.averages);
   const { setRange, fullSpan } = useAnalyzer.getState();
-  if (!live) return <div className="h-7" />;
+  if (!live) return <div className="h-8" />;
   const { low, high } = live;
   const [center, span] = [(low + high) / 2, high - low];
   const step = span / 100;
   return (
-    <div className="flex h-7 items-center gap-3 border-y border-line bg-chassis px-3">
+    <div className="flex h-8 items-center gap-3 border-y border-line bg-chassis px-3">
       <Label text="Center">
-        <NumberField look="bezel" wide={12} label="Center frequency" value={center} unit="Hz" step={step} format={(v) => si(v, "Hz", step / 10)} onChange={(c) => setRange(c - span / 2, c + span / 2)} />
+        <NumberField look="bezel" wide={10} label="Center frequency" value={center} unit="Hz" step={step} format={(v) => si(v, "Hz", step / 10)} onChange={(c) => setRange(c - span / 2, c + span / 2)} />
       </Label>
       <Label text="Span">
-        <NumberField look="bezel" wide={12} label="Span" value={span} unit="Hz" min={1} format={(v) => si(v, "Hz")} onChange={(s) => setRange(center - s / 2, center + s / 2)} />
+        <NumberField look="bezel" wide={10} label="Span" value={span} unit="Hz" min={1} format={(v) => si(v, "Hz")} onChange={(s) => setRange(center - s / 2, center + s / 2)} />
       </Label>
-      <button type="button" className="text-ink-2 underline underline-offset-2 hover:text-ink" onClick={fullSpan}>Full span</button>
+      <Button onClick={fullSpan}>Full span</Button>
       <Legend />
-      <div className="ml-auto flex gap-4 text-ink-2">
+      <div className="ml-auto flex gap-3 whitespace-nowrap text-ink-2">
         <span>Resolution <b className="reading font-normal text-ink">{si(live.enbw_hz, "Hz")}</b></span>
         <span title={live.averages < wanted ? "The sample limit does not allow more averages at this span" : undefined}>
           Averages <b className="reading font-normal text-ink">{live.averages < wanted ? `${live.averages} of ${wanted}` : live.averages}</b>
@@ -103,16 +106,27 @@ function BottomBezel() {
   );
 }
 
+/** The colour key of the waterfall, with both ends editable. Values are shown in the unit of the spectrum. */
 function Legend() {
   const theme = useApp((s) => s.theme);
-  const { refDb, dbPerDiv, quantity } = useAnalyzer();
+  const chosen = useAnalyzer((s) => s.heat !== null);
+  const quantity = useAnalyzer((s) => s.quantity);
+  const offset = useAnalyzer((s) => (s.live ? offsetDb(s.quantity, s.live.enbw_hz) : 0));
+  const display = useAnalyzer((s) => s.display);
+  const [low, high] = useHeat();
+  const unit = quantity === "density" ? "dB/Hz" : "dB";
+  const end = (label: string, value: number, apply: (v: number) => void) => (
+    <NumberField look="bezel" wide={6} label={label} value={Math.round(value + offset)} unit={unit} step={5}
+      format={(v) => decibel(v, 0)} onChange={(v) => apply(v - offset)} />
+  );
   return (
-    <div className="flex items-center gap-1.5 text-ink-2">
-      Waterfall
-      <span className="reading">{decibel(refDb - 10 * dbPerDiv, 0)}</span>
-      <span aria-hidden className="h-2 w-16 border border-line" style={{ background: HEAT_CSS[theme] }} />
-      <span className="reading">{decibel(refDb, 0)} {quantity === "density" ? "dB/Hz" : "dB"}</span>
-    </div>
+    <Label text="Colours">
+      {end("Lowest waterfall colour", low, (v) => display({ heat: [Math.min(v, high - 1), high] }))}
+      <span aria-hidden className="h-2.5 w-14 border border-line" style={{ background: HEAT_CSS[theme] }} />
+      {end("Highest waterfall colour", high, (v) => display({ heat: [low, Math.max(v, low + 1)] }))}
+      <span>{unit}</span>
+      {chosen && <Button onClick={() => display({ heat: null })} title="Follow the noise and the strongest signal">Auto</Button>}
+    </Label>
   );
 }
 
@@ -173,7 +187,7 @@ function Traces() {
           </li>
         ))}
       </ul>
-      {held.length > 0 && <button type="button" className="mt-1 text-ink-2 underline underline-offset-2 hover:text-ink" onClick={releaseHeld}>Remove held traces</button>}
+      {held.length > 0 && <Button onClick={releaseHeld}>Remove held traces</Button>}
     </Section>
   );
 }

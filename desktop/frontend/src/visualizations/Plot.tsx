@@ -1,7 +1,22 @@
 import Plotly, { type PlotElement } from "plotly.js-cartesian-dist-min";
 import { useEffect, useRef } from "react";
 
+type Figure = HTMLElement & { data: object[]; layout: object };
+
+/** Save the plot with this name as a PNG at twice the screen resolution, on the screen's own background. */
+export async function savePlot(name: string, file: string): Promise<void> {
+  const el = document.querySelector<Figure>(`[data-plot="${name}"]`);
+  if (!el) return;
+  const background = getComputedStyle(document.documentElement).getPropertyValue("--screen").trim();
+  const { width, height } = el.getBoundingClientRect();
+  await Plotly.downloadImage(
+    { data: el.data, layout: { ...el.layout, paper_bgcolor: background } },
+    { format: "png", width, height, scale: 2, filename: file },
+  );
+}
+
 type Props = {
+  name: string;
   data: object[];
   layout: object;
   label: string;
@@ -10,7 +25,7 @@ type Props = {
 };
 
 /** Thin wrapper: Plotly.react on every change, resize with the container, clean up at the end. */
-export function Plot({ data, layout, label, on, className }: Props) {
+export function Plot({ name, data, layout, label, on, className }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const handlers = useRef(on);
   handlers.current = on;
@@ -44,5 +59,5 @@ export function Plot({ data, layout, label, on, className }: Props) {
     };
   }, []);
 
-  return <div ref={box} role="img" aria-label={label} className={className} />;
+  return <div ref={box} data-plot={name} role="img" aria-label={label} className={className} />;
 }
