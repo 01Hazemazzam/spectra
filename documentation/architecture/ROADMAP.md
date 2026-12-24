@@ -26,11 +26,11 @@ A box is ticked only when the code exists **and** its tests pass.
 - [x] Tests
 
 ## Phase 5: advanced DSP
-- [ ] Energy detection, CFAR, adaptive noise floor, frequency occupancy, ROC
-- [ ] LMS, NLMS, RLS, Wiener, adaptive notch; reference and single-channel modes
-- [ ] Modulation classification with accuracy measured on unseen data
-- [ ] Interference mitigation
-- [ ] Tests
+- [x] Energy detection, CFAR, adaptive noise floor, frequency occupancy, ROC
+- [x] LMS, NLMS, RLS, Wiener, adaptive notch; reference and single-channel modes
+- [x] Modulation classification with accuracy measured on unseen data
+- [x] Interference mitigation
+- [x] Tests
 
 ## Phase 6: receiver
 - [ ] Frame and preamble, detection, coarse frequency correction
