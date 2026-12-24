@@ -57,7 +57,7 @@ def _rates(record: Record, key: str, theory: str | None, y_name: str) -> Callabl
             seen = r > 0
             ax.errorbar(
                 x[seen], r[seen], (np.maximum(r - low, 0)[seen], np.maximum(high - r, 0)[seen]),
-                color=color, marker=MARKERS[i % len(MARKERS)], linestyle="none" if theory else "-",
+                color=color, marker=MARKERS[i % len(MARKERS)], linestyle="none" if theory and record.kind == "ber" else "-",
                 capsize=2, elinewidth=0.7, label=case.label,
             )  # fmt: skip
             ax.plot(x[~seen], high[~seen], color=color, marker=r"$\downarrow$", linestyle="none")

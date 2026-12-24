@@ -33,6 +33,7 @@ from ..core import plain
 from ..experiments.catalog import STUDIES
 from ..experiments.plan import scheme_name
 from ..experiments.store import Record
+from ..experiments.summary import crossing_interval
 from ..labs import Eye, Lines, Points
 from .figures import figures
 from .tables import rows
@@ -72,7 +73,9 @@ def number(value: Any, digits: int = 4) -> str:
         return "–"
     if isinstance(value, bool):
         return "yes" if value else "no"
-    if isinstance(value, int):
+    if isinstance(value, int) or (isinstance(value, float) and digits > 4 and value.is_integer()
+                                  and abs(value) < 1e12):  # fmt: skip
+        value = int(value)
         return f"{value:,}".replace(",", " ")
     if isinstance(value, float):
         if value and not 1e-3 <= abs(value) < 1e6:
@@ -80,7 +83,16 @@ def number(value: Any, digits: int = 4) -> str:
             return f"{mantissa} · 10<super>{int(exponent)}</super>".replace("-", "−")
         return f"{value:.{digits}g}".replace("-", "−")
     if isinstance(value, (list, tuple, dict)):
-        return _range(value) or escape(json.dumps(value, ensure_ascii=False))
+        if isinstance(value, dict) or not value:
+            return escape(json.dumps(value, ensure_ascii=False)) if value else "none"
+        if (short := _range(value)) is not None:
+            return short
+        if len(value) > 8 and all(isinstance(v, (int, float)) for v in value):
+            return (
+                f"{len(value)} values from {number(min(value))} to {number(max(value))}, listed in "
+                "the appendix"
+            )
+        return ", ".join(number(v, digits) for v in value)
     return escape(str(value))
 
 
@@ -167,7 +179,12 @@ def _flat(value: Any, name: str = "") -> dict[str, Any]:
 
 def _parameters(record: Record) -> list[Flowable]:
     """Equal parameters once, different ones side by side."""
-    flat = [_flat(c.spec) for c in record.cases]
+    # The study sets these itself for every point and frame.
+    unused = ("link.ebn0_db", "link.channel.snr_db", "link.channel.seed")
+    flat = [
+        {k: v for k, v in _flat(c.spec).items() if record.kind != "link" or k not in unused}
+        for c in record.cases
+    ]
     keys = list(dict.fromkeys(k for f in flat for k in f))
     same = [k for k in keys if all(k in f and f[k] == flat[0].get(k) for f in flat)]
     other = [k for k in keys if k not in same]
@@ -186,7 +203,7 @@ def _parameters(record: Record) -> list[Flowable]:
     out += [
         Paragraph(f"<b>Table {3 if other else 2}.</b> "
                   f"{'Common parameters' if other else 'Parameters'}, as stored.", ABOVE),
-        _table(["Parameter", "Value"] * 2, pairs, [2.6, 2, 2.6, 2], text_columns=4),
+        _table(["Parameter", "Value"] * 2, pairs, [2.9, 1.7, 2.9, 1.7], text_columns=4),
     ]  # fmt: skip
     return out
 
@@ -229,13 +246,28 @@ def _findings(record: Record) -> list[str]:
     known = {k: v for k, v in reached.items() if v is not None}
     out = []
     if len(known) > 1:
-        best = min(known, key=known.__getitem__)
-        rest = "; ".join(f"{escape(k)} {number(round(v - known[best], 2))} dB more"
-                         for k, v in known.items() if k != best)  # fmt: skip
-        out.append(
-            f"For a bit error rate of 10<super>−3</super>, {escape(best)} needs the least energy "
-            f"per bit, {number(round(known[best], 2))} dB. The others need: {rest}."
+        ranges = {c.label: crossing_interval(c.result["points"], 1e-3) for c in record.cases}
+        order = sorted(known, key=known.__getitem__)
+        listed = "; ".join(
+            f"{escape(k)} {known[k]:.2f} dB".replace(" -", " −")
+            + (
+                f" ({ranges[k][0]:.2f} to {ranges[k][1]:.2f})".replace("-", "−")
+                if ranges[k]
+                else ""
+            )
+            for k in order
         )
+        out.append(
+            "Energy per bit needed for a bit error rate of 10<super>−3</super>, with the range that "
+            f"follows from the 95 % intervals: {listed}."
+        )
+        first = ranges[order[0]]
+        same = [k for k in order[1:] if first and ranges[k] and ranges[k][0] <= first[1]]
+        if same:
+            out.append(
+                f"The ranges of {escape(order[0])} and {', '.join(map(escape, same))} overlap, so "
+                "this study does not show which of them is better."
+            )
     missing = [escape(k) for k, v in reached.items() if v is None]
     if missing:
         out.append(f"Within the simulated range these cases do not reach 10<super>−3</super>: "
@@ -339,7 +371,10 @@ def build(record: Record, views: dict[str, Any] | None = None) -> bytes:
         story += [Paragraph(f"<b>Table {tables}.</b> Readings.", ABOVE),
                   _table(["Reading", "Value"], short, [2, 2])]  # fmt: skip
     for i, (caption, picture, ratio) in enumerate(figures(record, views, scheme_name), 1):
+        # A heading keeps to the next paragraph by itself, but not to a group like this one.
+        alone = isinstance(story[-1], Paragraph) and story[-1].style is HEAD
         story.append(KeepTogether([
+            *([story.pop()] if alone else []),
             Image(io.BytesIO(picture), WIDTH, WIDTH * ratio),
             Paragraph(f"<b>Figure {i}.</b> {escape(caption)}", CAPTION),
         ]))  # fmt: skip

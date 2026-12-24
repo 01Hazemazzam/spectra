@@ -51,7 +51,7 @@ EXAMPLES: list[dict[str, Any]] = [
     ),
     _example(
         "fsk", "FSK with and without phase knowledge",
-        "The non-coherent receiver is simpler and needs slightly more energy.",
+        "The non-coherent receiver is simpler and needs 1 to 2 dB more energy.",
         "ber",
         {"Coherent": _ber("2fsk", 12, fsk_coherent=True), "Non-coherent": _ber("2fsk", 13)},
     ),

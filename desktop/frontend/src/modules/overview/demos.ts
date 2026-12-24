@@ -5,7 +5,7 @@ export const DEMOS: { lab: string; name: string; text: string; screen: object }[
     screen: { scheme: "16qam", ebn0_db: 22, phase_deg: 12 },
   },
   {
-    lab: "modulation", name: "Sampling at the wrong moment", text: "A fifth of a symbol too late: the eye is no longer open there, and every QPSK point spreads out.",
+    lab: "modulation", name: "Sampling at the wrong moment", text: "The signal arrives a fifth of a symbol late, so every sample is too early. The eye is not fully open there, and each QPSK point spreads out.",
     screen: { scheme: "qpsk", ebn0_db: 30, timing_offset: 0.2 },
   },
   {

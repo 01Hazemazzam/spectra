@@ -21,8 +21,8 @@ METHOD: dict[str, list[str]] = {
         "positions and the frame format, but not the channel and not the sent bits.",
         "Errors are counted outside the receiver, against the sent bits. A frame that the receiver "
         "misses counts as half of its bits wrong. Each frame uses new data, noise and fading.",
-        "A point ends when it has collected the wanted number of bit errors or has reached the "
-        "largest number of frames.",
+        "A point ends when it has collected the wanted number of bit errors and of frames, or has "
+        "reached the largest number of frames.",
     ],
     "roc": [
         "Every trial is evaluated twice: once with noise only and once with noise and signal. The "

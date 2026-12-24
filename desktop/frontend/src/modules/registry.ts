@@ -26,7 +26,7 @@ export const GROUPS: Workspace[][] = [
     { id: "experiments", name: "Experiments", page: page(() => import("./experiments/ExperimentsPage"), "ExperimentsPage") },
   ],
   [
-    { id: "documentation", name: "Documentation", page: null },
+    { id: "documentation", name: "Documentation", page: page(() => import("./documentation/DocumentationPage"), "DocumentationPage") },
     { id: "settings", name: "Settings", page: page(() => import("./settings/SettingsPage"), "SettingsPage") },
   ],
 ];

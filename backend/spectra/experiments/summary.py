@@ -37,6 +37,13 @@ def crossing(x: Sequence[float], rate: Sequence[float | None], target: float) ->
     return None
 
 
+def crossing_interval(points: list[dict[str, Any]], target: float) -> tuple[float, float] | None:
+    """Eb/N0 range in which the 95 % intervals of the points reach the target."""
+    x = [p["ebn0_db"] for p in points]
+    ends = [crossing(x, [p["ber"][end] for p in points], target) for end in ("low", "high")]
+    return None if None in ends else (min(ends), max(ends))
+
+
 def _error_rates(result: dict[str, Any]) -> list[Metric]:
     points = result["points"]
     x = [p["ebn0_db"] for p in points]

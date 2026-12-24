@@ -12,7 +12,7 @@ from spectra.api import create_app
 from spectra.core import get_max_samples, set_max_samples
 from spectra.experiments.examples import EXAMPLES
 from spectra.experiments.plan import Plan, about
-from spectra.experiments.summary import crossing, summarize
+from spectra.experiments.summary import crossing, crossing_interval, summarize
 from spectra.metrics import ber_awgn
 
 SMALL = {
@@ -162,6 +162,11 @@ def test_crossing_is_found_between_points():
     assert crossing([0, 1], [0.1, 0.05], 1e-3) is None  # never reached
     assert crossing([0, 1, 2], [0.1, 0.0, 0.0], 1e-3) is None  # no errors: no logarithm
     assert crossing([5, 6], [1e-4, 1e-5], 1e-3) is None  # already below at the start
+    points = [
+        {"ebn0_db": x, "ber": {"low": 0.8 * 10**-x, "high": 1.2 * 10**-x}} for x in (2.0, 3.0, 4.0)
+    ]
+    low, high = crossing_interval(points, 1e-3)
+    assert low == pytest.approx(3 + np.log10(0.8)) and high == pytest.approx(3 + np.log10(1.2))
     assert summarize("lab/filter", {}) == []
 
 

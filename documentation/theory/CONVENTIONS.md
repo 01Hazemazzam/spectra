@@ -37,8 +37,8 @@ With window `w` of length `L`, coherent sum `S1 = Σw`, and `S2 = Σw²`:
 
 | Quantity | Two-sided formula | Unit | Use it for |
 |---|---|---|---|
-| Power spectrum | `|X|² / S1²` | unit² | tone power, read at the peak |
-| PSD | `|X|² / (fs·S2)` | unit²/Hz | noise and wideband signals, integrate for power |
+| Power spectrum | $\lvert X\rvert^2 / S_1^2$ | unit² | tone power, read at the peak |
+| PSD | $\lvert X\rvert^2 / (f_s S_2)$ | unit²/Hz | noise and wideband signals, integrate for power |
 
 - Real input → one-sided. All bins are doubled **except DC**, and except Nyquist when `nfft` is even.
 - Complex input → always two-sided, `fftshift`ed to `[−fs/2, fs/2)`.
@@ -117,6 +117,7 @@ Each curve the program draws carries one of these tags.
 - Data-aided EVM uses the transmitted symbols; decision-directed EVM uses the decisions and reads too low at low SNR. The label always says which.
 - SINR = `|s|² power / |r−s|² power` after gain correction.
 - BER points carry a 95 % Clopper-Pearson interval. A point with zero errors is shown as an upper bound, not as zero.
+- When errors come in groups (frames of a complete receiver), the interval uses the number of independent trials with the same variance between groups (Korn and Graubard, 1998).
 
 ## 10. Randomness
 

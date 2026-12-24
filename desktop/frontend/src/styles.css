@@ -116,3 +116,29 @@
     animation: none !important;
   }
 }
+
+/* Documentation: longer lines of text than anywhere else, so larger type and more air. */
+.document {
+  max-width: 76ch;
+  padding: 20px 32px 48px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--ink);
+  user-select: text;
+}
+.document h1 { font-size: 24px; font-weight: 600; margin-bottom: 12px; }
+.document h2 { font-size: 18px; font-weight: 600; margin: 28px 0 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.document h3 { font-size: 15px; font-weight: 600; margin: 16px 0 4px; }
+.document p, .document ul, .document ol, .document table, .document .formula { margin: 8px 0; }
+.document ul { list-style: disc; padding-left: 20px; }
+.document ol { list-style: decimal; padding-left: 20px; }
+.document li { margin: 3px 0; }
+.document strong { font-weight: 600; }
+.document code { font-family: var(--font-reading); font-size: 13px; background: var(--chassis); padding: 1px 4px; border-radius: 2px; }
+.document table { border-collapse: collapse; width: 100%; }
+.document th { text-align: left; font-weight: 500; color: var(--ink-2); }
+.document th, .document td { padding: 5px 16px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.document .formula { padding: 6px 0; overflow-x: auto; }
+.document math { font-size: 1.08em; }
+/* Browsers no longer read this MathML attribute, but vectors and matrices must stay bold. */
+.document [mathvariant="bold"] { font-weight: 700; text-transform: none; }

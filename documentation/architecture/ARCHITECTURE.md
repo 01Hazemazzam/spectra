@@ -8,7 +8,7 @@
          ▼
   spectra-engine.exe (PyInstaller, one folder)
     api/          FastAPI: validation, jobs, downsampling. No maths.
-    experiments/  records, storage, Monte Carlo runner
+    experiments/  plans, records, storage, Monte Carlo runner
     reporting/    PDF, CSV, JSON
     ─────────────────────────────────────────────
     signals modulation spectrum filters channels
@@ -46,4 +46,4 @@
 
 ## Storage
 
-Workspace folder `Documents/SPECTRA/`: one JSON file per experiment plus one compressed NumPy file for arrays. Plain files are easy to back up, compare and load in MATLAB.
+Workspace folder `Documents/SPECTRA/`: one JSON file per experiment. It holds settings, seed, results and versions. Signals are not stored: they are computed again from settings and seed. Plain files are easy to back up, compare and load in MATLAB.
