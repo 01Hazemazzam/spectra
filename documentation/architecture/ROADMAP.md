@@ -15,9 +15,9 @@ A box is ticked only when the code exists **and** its tests pass.
 - [x] Tests
 
 ## Phase 3: filters
-- [ ] Window FIR and Butterworth, Chebyshev I/II, elliptic; low, high, band-pass, band-stop, notch
-- [ ] Impulse, step, magnitude, phase, group delay, poles and zeros
-- [ ] Tests
+- [x] Window FIR and Butterworth, Chebyshev I/II, elliptic; low, high, band-pass, band-stop, notch
+- [x] Impulse, step, magnitude, phase, group delay, poles and zeros
+- [x] Tests
 
 ## Phase 4: digital communication
 - [ ] BPSK, QPSK, 8PSK, 16-QAM, 64-QAM, ASK, FSK; Gray maps, demapping, RRC, eye diagram data
