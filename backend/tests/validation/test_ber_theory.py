@@ -121,3 +121,20 @@ def test_clopper_pearson():
     assert error_rate_interval(0, 1000) == (0.0, pytest.approx(1 - 0.025 ** (1 / 1000)))
     low, high = error_rate_interval(10, 100)
     assert (low, high) == (pytest.approx(0.0490, abs=1e-4), pytest.approx(0.1762, abs=1e-4))
+
+
+def test_intervals_allow_for_bits_that_fail_together():
+    """Both bits of a QPSK symbol meet the same fade. The interval must cover that spread."""
+    spec = fixed("qpsk", [9.0], mode="symbol", fading="rayleigh", chunk_symbols=2000)
+    runs = [
+        run_ber(spec.model_copy(update={"seed": s, "min_errors": 1, "max_bits": 4000}))[0]
+        for s in range(3000)
+    ]
+    assert all(p.evm is None for p in runs)
+    rates = np.array([p.bits.rate for p in runs])
+    half = np.array([np.diff(p.bits.interval())[0] / 2 for p in runs])
+    alone = [np.diff(error_rate_interval(p.bits.errors, p.bits.total))[0] / 2 for p in runs]
+    wanted = 1.96 * rates.std()
+    # Exact intervals are a little too wide, never too narrow. 3000 runs know the spread to 1.3 %.
+    assert 0.98 * wanted < half.mean() < 1.08 * wanted
+    assert np.mean(alone) < 0.985 * half.mean()

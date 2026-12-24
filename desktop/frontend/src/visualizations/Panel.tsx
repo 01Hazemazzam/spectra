@@ -36,8 +36,6 @@ export function Panel({ name, title, legend, reading, note, detail, table, choic
           {choice}
           {legend.length > 1 && legend.map((e) => <Key key={e.name} {...e} />)}
           {note && <span className="truncate text-ink-3">{note}</span>}
-          <span className="reading ml-auto text-ink" aria-hidden>{reading}</span>
-          {problem && <span role="alert" className="truncate text-critical">{problem}</span>}
         </span>
         <span className="flex shrink-0 gap-1">
           {table && <Button onClick={() => void save("csv", table)} label={`Save data of ${title}`} title="Every computed point, with units">CSV</Button>}
@@ -45,7 +43,11 @@ export function Panel({ name, title, legend, reading, note, detail, table, choic
         </span>
       </figcaption>
       {detail && <p className="shrink-0 truncate px-3 pb-1 text-ink-3" title={detail}>{detail}</p>}
-      <div className="relative min-h-0 flex-1">{children}</div>
+      {problem && <p role="alert" className="shrink-0 px-3 pb-1 text-critical">{problem}</p>}
+      <div className="relative min-h-0 flex-1">
+        {children}
+        {reading && <span aria-hidden className="reading pointer-events-none absolute top-3 right-5 max-w-[calc(100%-96px)] rounded-control bg-screen px-1.5 text-right text-ink">{reading}</span>}
+      </div>
     </figure>
   );
 }

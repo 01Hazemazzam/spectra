@@ -2,14 +2,23 @@
 
 from typing import Any
 
+COUNTING = [
+    "Random bits are mapped to symbols, passed through the channel and decided again. Bit and "
+    "symbol errors are counted by comparing with the sent bits. The error rate at each Eb/N0 is the "
+    "number of errors divided by the number of bits.",
+]
+WAVEFORM = (
+    "The symbols are shaped with a root raised cosine filter, noise is added to the samples, and a "
+    "matched filter with ideal timing feeds the decision."
+)
+SYMBOL = "There is one sample per symbol: the pulse shape is left out."
+FSK = (
+    "Every symbol is one of several tones. The receiver compares each symbol period with every tone "
+    "and decides for the one that fits best."
+)
+
 METHOD: dict[str, list[str]] = {
     "ber": [
-        "Random bits are mapped to symbols, passed through the channel and decided again. Bit and "
-        "symbol errors are counted by comparing with the sent bits. The error rate at each Eb/N0 is "
-        "the number of errors divided by the number of bits.",
-        "In waveform mode the symbols are shaped with a root raised cosine filter, noise is added to "
-        "the samples, and a matched filter with ideal timing feeds the decision. In symbol mode "
-        "there is one sample per symbol.",
         "The simulation runs in blocks. Each block has its own random numbers, derived from the "
         "seed, the point and the block number. A point ends when it has collected the wanted number "
         "of bit errors or has reached the largest number of bits.",
@@ -55,9 +64,6 @@ METHOD: dict[str, list[str]] = {
 ASSUMPTIONS: dict[str, list[str]] = {
     "ber": [
         "Noise is white, Gaussian and circular, with power density N0. The mean symbol energy is 1.",
-        "The receiver knows carrier phase, frequency and timing exactly.",
-        "Symbols are equally likely and Gray coded.",
-        "With fading, the gain is independent from symbol to symbol and known to the receiver.",
         "The dashed reference is the exact formula for the same modulation and channel.",
     ],
     "link": [
@@ -69,9 +75,7 @@ ASSUMPTIONS: dict[str, list[str]] = {
         "best possible result for a channel with echoes or fading.",
     ],
     "roc": [
-        "Noise is white, Gaussian and circular. The energy detector knows its power.",
-        "CFAR reference cells contain noise only, with the same mean power as the cell under test.",
-        "The CFAR target fluctuates from trial to trial (Swerling 1).",
+        "Noise is white, Gaussian and circular.",
         "The dashed reference is the exact formula for the same detector.",
     ],
     "convergence": [
@@ -88,8 +92,8 @@ ASSUMPTIONS: dict[str, list[str]] = {
 
 LIMITS: dict[str, list[str]] = {
     "ber": [
-        "Ideal synchronisation: a real receiver needs more energy. The study “complete receiver” "
-        "shows how much.",
+        "Ideal synchronisation: a real receiver needs more energy. The study “BER, full "
+        "receiver” shows how much.",
     ],
     "link": [
         "Bit errors come in groups inside a frame, above all when a frame is missed. The intervals "
@@ -111,6 +115,70 @@ LIMITS: dict[str, list[str]] = {
         "The confusion table covers all noise levels together.",
     ],
 }
+
+
+def method(kind: str, specs: list[dict[str, Any]]) -> list[str]:
+    if kind != "ber":
+        return METHOD[kind]
+    fsk = [s["scheme"].endswith("fsk") for s in specs]
+    linear = {s["mode"] for s, f in zip(specs, fsk, strict=True) if not f}
+    used = [
+        *([WAVEFORM] if "waveform" in linear else []),
+        *([SYMBOL] if "symbol" in linear else []),
+        *([FSK] if any(fsk) else []),
+    ]
+    return COUNTING + used + METHOD[kind]
+
+
+def assumptions(kind: str, specs: list[dict[str, Any]]) -> list[str]:
+    """Only what holds for the settings of these cases."""
+    first, *rest = ASSUMPTIONS[kind]
+    if kind == "ber":
+        blind = [s["scheme"].endswith("fsk") and not s["fsk_coherent"] for s in specs]
+        known = "The receiver knows carrier phase, frequency and timing exactly."
+        if all(blind):
+            known = "The receiver knows frequency and timing exactly, but not the carrier phase."
+        elif any(blind):
+            known += " The non-coherent receiver does not use the phase."
+        coded = "Symbols are equally likely"
+        gray = any(not s["scheme"].endswith("fsk") for s in specs)
+        first = [first, known, coded + (" and Gray coded." if gray else ".")]
+        if any(s["fading"] != "none" for s in specs):
+            first.append(
+                "The fading gain is independent from symbol to symbol and known to the receiver."
+            )
+        return first + rest
+    if kind == "roc":
+        found = {s["detector"] == "energy" for s in specs}
+        return [
+            first,
+            *(["The energy detector knows the noise power."] if True in found else []),
+            *([
+                "CFAR reference cells contain noise only, with the same mean power as the cell "
+                "under test.",
+                "The CFAR target fluctuates from trial to trial (Swerling 1).",
+            ] if False in found else []),
+            *rest,
+        ]  # fmt: skip
+    return ASSUMPTIONS[kind]
+
+
+def without_effect(kind: str, spec: dict[str, Any]) -> set[str]:
+    """Stored settings that this case does not use."""
+    if kind == "link":  # the study sets these itself for every point and frame
+        return {"link.ebn0_db", "link.channel.snr_db", "link.channel.seed"}
+    if kind == "roc":
+        return {"train"} if spec["detector"] == "energy" else {"signal", "samples"}
+    if kind != "ber":
+        return set()
+    fsk = spec["scheme"].endswith("fsk")
+    out = {"mode", "rolloff", "span"} if fsk else {"fsk_h", "fsk_coherent"}
+    if spec["mode"] == "symbol":
+        out |= {"sps", "rolloff", "span"}
+    if spec["fading"] != "rician":
+        out.add("k_factor_db")
+    return out
+
 
 LAB_METHOD = [
     "This record holds the settings and readings of one laboratory. The figures are computed again "
@@ -136,6 +204,14 @@ def data_limits(kind: str, cases: list[dict[str, Any]]) -> list[str]:
                 "These points ended at the size limit with fewer bit errors than wanted, so their "
                 f"intervals are wide: {shown}."
             )
+    if kind == "ber" and any(
+        c["spec"]["fading"] != "none" and all(p["evm"] is None for p in c["result"]["points"])
+        for c in cases
+    ):
+        out.append(
+            "The error vector magnitude is left out for fading. The receiver divides by the gain, "
+            "and near a deep fade the error has no upper limit, so its average never settles."
+        )
     if kind == "roc":
         for c in cases:
             low = min(p["pfa"]["errors"] for p in c["result"]["points"])

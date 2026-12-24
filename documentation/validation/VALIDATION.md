@@ -2,7 +2,7 @@
 
 How the numbers were checked, and what was not checked.
 
-Every statement here is an automatic test in `backend/tests/validation` or `backend/tests/unit`. Statistical tests use a fixed seed and an interval from the distribution of the result, not a tolerance chosen by hand.
+Every statement in the first table is an automatic test in `backend/tests/validation` or `backend/tests/unit`. Statistical tests use a fixed seed and an interval from the distribution of the result, not a tolerance chosen by hand.
 
 ## Checked against theory
 
@@ -19,7 +19,21 @@ Every statement here is an automatic test in `backend/tests/validation` or `back
 | Equaliser | Theoretical limits of zero forcing and MMSE; predicted against measured quality |
 | Receiver | All bits correct with every impairment at once at low noise; close to theory at moderate noise |
 | Confidence intervals | How often they hold the true rate, for independent errors and for errors that come in groups |
+| Intervals with fading | Their width against the real spread of 3000 runs, because the bits of one symbol share a fade |
 | Repeatability | The same seed gives the same result, for any number of worker processes |
+
+## Points that looked wrong
+
+Among the 121 error-rate points of the stored examples, three lie more than 3 standard deviations from theory, and one false-alarm rate does too. Chance alone gives fewer. Each was repeated once by hand with new random numbers. These runs are not automatic tests.
+
+| Point | Repeated with | Distance from theory |
+|---|---|---|
+| Rician fading, QPSK, 17 dB (4.3 deviations) | 160 million bits | +0.24 %, 0.7 deviations |
+| Coherent 2-FSK, 3 dB (3.4 deviations) | 24 million bits | +0.02 %, 0.3 deviations |
+| BPSK, 9 dB (3.1 deviations) | 30 million bits | −1.9 %, 0.6 deviations |
+| Greatest-of CFAR (3.2 deviations) | 20 million trials | at most 2.1 deviations over 25 thresholds |
+
+The stored examples keep their original numbers.
 
 ## Not checked
 

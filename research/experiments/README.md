@@ -3,7 +3,7 @@
 The nine examples of the Performance Laboratory with their real results, made on the development computer. Each one is a record (`.json`) and its report (`.pdf`).
 
 - **Look at them in SPECTRA:** Experiments, *Import*, choose the `.json` file.
-- **Make them again:** `uv run python scripts/run_examples.py`, about four minutes with two worker processes. The seeds are stored, so the numbers come out the same. Only the computing times differ.
+- **Make them again:** `uv run python scripts/run_examples.py`, about five minutes with two worker processes. The seeds are stored, so the numbers come out the same. Only the computing times differ.
 
 | File | Question |
 |---|---|

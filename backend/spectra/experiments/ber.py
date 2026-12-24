@@ -94,7 +94,8 @@ class BerPoint:
     bits: ErrorCount
     symbols: ErrorCount
     evm: float | None
-    """Data-aided RMS EVM as a ratio; None for FSK."""
+    """Data-aided RMS EVM as a ratio. None for FSK, and with fading: after the division by a random
+    gain the mean squared error is infinite, so an average over the symbols never settles."""
     ber_theory: float
     ser_theory: float | None
 
@@ -122,9 +123,14 @@ def _chunk(spec: BerSpec, point: int, index: int) -> _Tally:
             h = fading_gain(spec.k_factor, sent.size, rng)
             received = awgn(h * sent, n0, rng) / h
         decided = c.decide(received)
-        energy = (average_power(received - sent) * sent.size, average_power(sent) * sent.size)
+        if spec.fading == "none":
+            energy = (average_power(received - sent) * sent.size, average_power(sent) * sent.size)
+        else:
+            energy = (0.0, 0.0)
+    # The bits of one symbol share its noise and its fade, so their errors come together.
+    wrong = np.count_nonzero((labels_to_bits(decided, k) != bits).reshape(-1, k), axis=1)
     return _Tally(
-        ErrorCount(int(np.count_nonzero(labels_to_bits(decided, k) != bits)), bits.size),
+        ErrorCount(int(wrong.sum()), bits.size, labels.size, int(wrong @ wrong)),
         ErrorCount(int(np.count_nonzero(decided != labels)), labels.size),
         *energy,
     )

@@ -25,7 +25,7 @@ SPECTRA generates its own signals. It does not read an antenna, a microphone or 
 
 ## Install
 
-Build the installer (below) or take `SPECTRA_0.1.0_x64-setup.exe` from whoever built it. It installs for one user and needs no administrator. It has no code signature, so Windows shows a warning first. **The first start can take a minute**, because the virus scanner reads every new file. Later starts take a few seconds.
+Build the installer (below) or take `SPECTRA_0.1.0_x64-setup.exe` from whoever built it. It installs for one user and needs no administrator. It has no code signature, so Windows shows a warning first. **The first start can take one to two minutes**, probably because the virus scanner reads every new file. Later starts take a few seconds.
 
 Experiments are stored as JSON files in `Documents/SPECTRA`.
 

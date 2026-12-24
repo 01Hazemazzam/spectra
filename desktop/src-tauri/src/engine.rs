@@ -14,7 +14,7 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager, State};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-/// The first start after an installation is slow: the virus scanner reads every file.
+/// The first start after an installation is slow, probably because the virus scanner reads every file.
 const START_LIMIT: Duration = Duration::from_secs(180);
 const STOP_LIMIT: Duration = Duration::from_secs(3);
 

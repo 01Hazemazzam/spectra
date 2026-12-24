@@ -58,7 +58,9 @@ A box is ticked only when the code exists **and** its tests pass.
 - [x] Benchmarks
 
 ## Phase 9: production
-- [ ] Full test run, installer, clean install check, error handling
+- [x] Full test run, error handling, Windows program tested from start to close
+- [x] Installer built (no code signature)
+- [ ] Clean install check: the installer has not been run yet
 - [x] User guide, theory notes, demonstration scenarios
 - [ ] Final verification in the installed program
 

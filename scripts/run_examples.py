@@ -9,7 +9,7 @@ from pathlib import Path
 
 from spectra.experiments.examples import EXAMPLES
 from spectra.experiments.plan import Plan, about
-from spectra.experiments.store import CaseRecord, Record
+from spectra.experiments.store import CaseRecord, Conditions, Record
 from spectra.jobs import FINISHED, JobManager
 from spectra.reporting import report
 
@@ -38,7 +38,11 @@ def main(folder: Path, names: list[str]) -> int:
                 for c, result in zip(plan.cases, job.result["cases"], strict=True)
             ]
             record = Record(
-                name=example["name"], notes=example["text"], kind=plan.kind, cases=cases
+                name=example["name"],
+                notes=example["text"],
+                kind=plan.kind,
+                cases=cases,
+                conditions=Conditions(workers=job.workers),
             )
             (folder / f"{example['id']}.json").write_text(
                 record.model_dump_json(), encoding="utf-8", newline="\n"

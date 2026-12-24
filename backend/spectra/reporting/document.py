@@ -37,7 +37,15 @@ from ..experiments.summary import crossing_interval
 from ..labs import Eye, Lines, Points
 from .figures import figures
 from .tables import rows
-from .text import ASSUMPTIONS, LAB_LIMITS, LAB_METHOD, LIMITS, METHOD, data_limits
+from .text import (
+    LAB_LIMITS,
+    LAB_METHOD,
+    LIMITS,
+    assumptions,
+    data_limits,
+    method,
+    without_effect,
+)
 
 INK, SOFT, RULE = HexColor("#1c1e20"), HexColor("#5f6467"), HexColor("#b9bdbb")
 WIDTH = A4[0] - 44 * mm
@@ -88,12 +96,13 @@ def number(value: Any, digits: int = 4) -> str:
         if (short := _range(value)) is not None:
             return short
         if len(value) > 8 and all(isinstance(v, (int, float)) for v in value):
-            return (
-                f"{len(value)} values from {number(min(value))} to {number(max(value))}, listed in "
-                "the appendix"
-            )
+            return f"{len(value)} values from {number(min(value))} to {number(max(value))}"
         return ", ".join(number(v, digits) for v in value)
     return escape(str(value))
+
+
+def _minus(text: str) -> str:
+    return re.sub(r"(?<![^\s(])-(?=\d)", "−", text)
 
 
 def _range(value: Any) -> str | None:
@@ -179,11 +188,10 @@ def _flat(value: Any, name: str = "") -> dict[str, Any]:
 
 def _parameters(record: Record) -> list[Flowable]:
     """Equal parameters once, different ones side by side."""
-    # The study sets these itself for every point and frame.
-    unused = ("link.ebn0_db", "link.channel.snr_db", "link.channel.seed")
+    unused = [without_effect(record.kind, c.spec) for c in record.cases]
     flat = [
-        {k: v for k, v in _flat(c.spec).items() if record.kind != "link" or k not in unused}
-        for c in record.cases
+        {k: v for k, v in _flat(c.spec).items() if k not in skip}
+        for c, skip in zip(record.cases, unused, strict=True)
     ]
     keys = list(dict.fromkeys(k for f in flat for k in f))
     same = [k for k in keys if all(k in f and f[k] == flat[0].get(k) for f in flat)]
@@ -202,7 +210,8 @@ def _parameters(record: Record) -> list[Flowable]:
         pairs[-1] += ["", ""]
     out += [
         Paragraph(f"<b>Table {3 if other else 2}.</b> "
-                  f"{'Common parameters' if other else 'Parameters'}, as stored.", ABOVE),
+                  f"{'Common parameters' if other else 'Parameters'}, as stored."
+                  f"{' Settings without effect are left out.' if any(unused) else ''}", ABOVE),
         _table(["Parameter", "Value"] * 2, pairs, [2.9, 1.7, 2.9, 1.7], text_columns=4),
     ]  # fmt: skip
     return out
@@ -322,7 +331,8 @@ def build(record: Record, views: dict[str, Any] | None = None) -> bytes:
     kind = "Laboratory record" if lab else STUDIES[record.kind].title
     created = datetime.fromisoformat(record.created)
     c = record.conditions
-    method = LAB_METHOD if lab else METHOD[record.kind]
+    specs = [case.spec for case in record.cases]
+    how = LAB_METHOD if lab else method(record.kind, specs)
     limits = LAB_LIMITS if lab else LIMITS[record.kind] + data_limits(
         record.kind, [case.model_dump() for case in record.cases]
     )  # fmt: skip
@@ -344,15 +354,15 @@ def build(record: Record, views: dict[str, Any] | None = None) -> bytes:
     if record.notes.strip():
         story += [Paragraph(escape(t), BODY) for t in record.notes.splitlines() if t.strip()]
 
-    story += [Paragraph("1. Method", HEAD), *(Paragraph(t, BODY) for t in method)]
+    story += [Paragraph("1. Method", HEAD), *(Paragraph(t, BODY) for t in how)]
     if not lab:
-        story += [Paragraph("2. Assumptions", HEAD), *_bullets(ASSUMPTIONS[record.kind])]
+        story += [Paragraph("2. Assumptions", HEAD), *_bullets(assumptions(record.kind, specs))]
     section = 2 if lab else 3
     story += [
         Paragraph(f"{section}. Configuration", HEAD),
         Paragraph("<b>Table 1.</b> Cases.", ABOVE),
         _table(["Case", "Algorithm", "Channel", "Seed"],
-               [[escape(x) or "–" for x in (k.label, k.algorithm, k.channel, k.seed)]
+               [[_minus(escape(x)) or "–" for x in (k.label, k.algorithm, k.channel, k.seed)]
                 for k in record.cases], [1.3, 2.6, 2.6, 0.6], text_columns=3),
         *(parameters := _parameters(record)),
     ]  # fmt: skip

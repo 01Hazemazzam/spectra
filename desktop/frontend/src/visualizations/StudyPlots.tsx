@@ -80,7 +80,14 @@ function CaseChoice({ cases, selected, onSelect }: { cases: Shown; selected: num
 export function StudyPlots({ kind, cases, selected: wanted = 0, onSelect }: { kind: StudyKind; cases: Shown; selected?: number; onSelect?: ((index: number) => void) | undefined }) {
   const selected = Math.min(wanted, cases.length - 1);
   const [tab, setTab] = useState("");
-  const offered = kind === "convergence" ? {} : TABS[kind];
+  const offered = useMemo(() => {
+    if (kind === "convergence") return {};
+    if (kind !== "ber") return TABS[kind];
+    // FSK has no error vector, and with fading its average does not exist.
+    const points = cases.flatMap(({ result }) => (result as { points: RatePoint[] }).points);
+    const { evm: _, ...rates } = TABS.ber;
+    return points.length > 0 && points.every((p) => p.evm === null) ? rates : TABS.ber;
+  }, [cases, kind]);
   const shown = tab in offered ? tab : (Object.keys(offered)[0] ?? "");
   const curves = useMemo(() => {
     if (kind === "convergence") return [];

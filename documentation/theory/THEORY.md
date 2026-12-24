@@ -76,6 +76,8 @@ $$P_b = \frac{1}{2}\left(1 - \sqrt{\frac{\bar\gamma}{1+\bar\gamma}}\right) \appr
 
 It falls only tenfold per 10 dB, because now and then the signal nearly vanishes.
 
+A receiver that divides by the gain also divides the noise by it. The mean of $1/|h|^2$ is infinite for Rayleigh and Rician fading, so the error vector magnitude has no average there. The study leaves it out.
+
 A moving receiver changes the gain over time, with a maximum Doppler shift $f_D$ and the autocorrelation $J_0(2\pi f_D\tau)$.
 
 ## Detection

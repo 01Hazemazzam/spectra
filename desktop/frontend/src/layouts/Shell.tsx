@@ -20,7 +20,7 @@ export function Shell() {
   const Page = WORKSPACES.find((w) => w.id === workspace)?.page;
 
   return (
-    <div className="grid h-full min-w-[1100px] grid-cols-[168px_minmax(0,1fr)] grid-rows-[40px_minmax(0,1fr)]">
+    <div className="grid h-full min-w-[1260px] grid-cols-[168px_minmax(0,1fr)] grid-rows-[40px_minmax(0,1fr)]">
       <TopBar />
       <nav aria-label="Workspaces" className="overflow-y-auto border-r border-line py-2">
         {GROUPS.map((group, i) => (

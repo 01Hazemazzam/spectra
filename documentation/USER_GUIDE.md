@@ -108,7 +108,7 @@ The data folder is `Documents\SPECTRA`. Settings shows it and opens it. Experime
 
 | What you see | What to do |
 |---|---|
-| *Engine starting* for a long time | Wait. After an installation the virus scanner reads every new file, which can take a minute. Later starts are fast. |
+| *Engine starting* for a long time | Wait. The first start after an installation can take one to two minutes, probably because the virus scanner reads every new file. Later starts take a few seconds. |
 | *Engine offline* in the top bar | Press *Restart engine*. Settings on the screen are kept. |
 | A signal is refused as too long | Shorten it, or raise *Largest signal* in Settings |
 | A study is slow | Allow more worker processes in Settings, or lower the number of errors or trials |

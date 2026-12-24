@@ -71,6 +71,11 @@
     overflow: hidden;
     user-select: none;
   }
+  /* A screen narrower than the smallest window scrolls instead of hiding buttons. */
+  #root {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
   * {
     scrollbar-width: thin;
     scrollbar-color: var(--line) transparent;
