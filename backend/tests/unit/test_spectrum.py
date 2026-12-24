@@ -127,14 +127,11 @@ def test_detectors_are_ordered():
 @pytest.mark.parametrize("pad", [1, 4])
 def test_peak_between_bins(window, pad):
     # Limit set by the mirror image of a real tone 400 bins away, not by the interpolation.
-    # Exception: a rectangular window without padding has zeros one bin from the peak. For a tone
-    # exactly on a bin the two neighbours then hold only noise, and noise steers the estimate.
-    limit = 0.03 if (window, pad) == ("rectangular", 1) else 0.005
     fs = n = 1024
     for offset in np.linspace(0, 1, 11):
         x = sine(n, fs, 200 + offset, 2.0) + gaussian_noise(n, 1e-10, seed=8)
         peak = find_peaks(periodogram(x, fs, pad * n, window), 20, 1)[0]
-        assert abs(peak.frequency - 200 - offset) < limit
+        assert abs(peak.frequency - 200 - offset) < 0.005
         assert abs(db(peak.power) - db(2.0)) < 0.02
 
 

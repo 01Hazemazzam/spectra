@@ -50,33 +50,43 @@ def _leakage(s: Spectrum, offsets: NDArray[np.float64]) -> NDArray[np.float64]:
 
 @lru_cache(maxsize=64)
 def _interpolation_table(window: str, beta: float, length: int, bins_per_fft_bin: float):
-    """Parabola estimate and window response for true offsets -0.5 … 0.5 FFT bins.
+    """Raw estimate and level loss for true offsets, computed from the window's own main lobe.
 
-    A parabola through three dB values is biased, because the main lobe is not a parabola. The bias
-    is known from the window, so it is tabulated here and removed.
+    Two raw estimates are used:
+
+    * parabola through three dB values. It is biased, because a main lobe is not a parabola;
+    * amplitude ratio of the larger neighbour to the peak, when the neighbours sit near the zeros
+      of the window (rectangular without padding). There the dB values are only noise.
+
+    Either way the table maps the raw estimate back to the true offset, which removes the bias.
     """
     w = get_window(window, length, beta=beta)
-    true = np.linspace(-0.5, 0.5, 201)
     n = np.arange(length) / length
 
     def response_db(offset: NDArray[np.float64]) -> NDArray[np.float64]:
         spectrum = np.exp(-2j * np.pi * np.outer(offset * bins_per_fft_bin, n)) @ w
         return db(np.abs(spectrum) ** 2 / np.sum(w) ** 2)
 
+    use_ratio = bool(response_db(np.array([1.0]))[0] < -20)
+    true = np.linspace(0.0 if use_ratio else -0.5, 0.5, 201)
     a, b, c = response_db(-1 - true), response_db(-true), response_db(1 - true)
-    return 0.5 * (a - c) / (a - 2 * b + c), true, b
+    raw = 10 ** ((c - b) / 20) if use_ratio else 0.5 * (a - c) / (a - 2 * b + c)
+    return use_ratio, raw, true, b
 
 
 def _interpolate(s: Spectrum, a: float, b: float, c: float) -> tuple[float, float]:
     """(offset in FFT bins, tone level in dB) from the bin levels left, at and right of a peak."""
-    curvature = a - 2 * b + c
-    if curvature >= 0:
+    if a - 2 * b + c >= 0:
         return 0.0, b
     # The shape of a window hardly depends on its length, so a short copy is enough.
-    estimate, true, loss = _interpolation_table(
+    use_ratio, raw, true, loss = _interpolation_table(
         s.window, s.beta, min(s.segment_length, 2048), s.segment_length / s.nfft
     )
-    delta = float(np.interp(0.5 * (a - c) / curvature, estimate, true))
+    if use_ratio:
+        delta = float(np.interp(10 ** ((max(a, c) - b) / 20), raw, true))
+        top = b - float(np.interp(delta, true, loss))
+        return (delta if c > a else -delta), top
+    delta = float(np.interp(0.5 * (a - c) / (a - 2 * b + c), raw, true))
     return delta, b - float(np.interp(delta, true, loss))
 
 
