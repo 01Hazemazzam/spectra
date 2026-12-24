@@ -82,12 +82,13 @@ def test_display_reduction_keeps_extremes():
 # Set this to build/engine/spectra-engine/spectra-engine.exe to test the packaged program instead.
 PACKAGED = os.environ.get("SPECTRA_ENGINE_EXE")
 ENGINE = [PACKAGED] if PACKAGED else [sys.executable, "-m", "spectra.api"]
+DATA = tempfile.TemporaryDirectory(prefix="spectra-test-", ignore_cleanup_errors=True)
 
 
 def start_engine(*args):
     # The folder of the user is never touched by a test.
     env = {
-        "SPECTRA_DATA": tempfile.mkdtemp(prefix="spectra-test-"),
+        "SPECTRA_DATA": tempfile.mkdtemp(dir=DATA.name),
         **os.environ,
         "SPECTRA_TOKEN": TOKEN,
     }

@@ -92,6 +92,26 @@ def test_cases_run_one_after_the_other(manager):
     assert len(set(errors)) == 3 and all(c["seconds"] > 0 for c in job.result["cases"])
 
 
+def children():
+    return {p.pid for p in psutil.Process().children(recursive=True)}
+
+
+def test_idle_workers_give_their_memory_back():
+    manager, before = JobManager(workers=2, idle_seconds=0.3), children()
+    try:
+        for _ in range(2):  # the second study starts new workers
+            job = wait(
+                manager.start(Plan.model_validate(plan({"ebn0_db": [0, 2], "max_bits": 20_000})))
+            )
+            assert job.state == "done", job.error
+            end = time.monotonic() + 10
+            while children() - before:
+                assert time.monotonic() < end, "the workers are still there"
+                time.sleep(0.05)
+    finally:
+        manager.close()
+
+
 def test_workers_know_the_sample_limit():
     with worker_pool(1, 123_456) as pool:
         assert pool.submit(get_max_samples).result() == 123_456

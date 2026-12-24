@@ -87,6 +87,16 @@ describe("sweeping", () => {
     vi.useRealTimers();
   });
 
+  it("goes on after the page was closed, but not when the user stopped it", () => {
+    const wanted = () => useAnalyzer.getState().wanted;
+    useAnalyzer.getState().run();
+    useAnalyzer.getState().pause();
+    expect(useAnalyzer.getState().running).toBe(false);
+    expect(wanted()).toBe(true);
+    useAnalyzer.getState().stop();
+    expect(wanted()).toBe(false);
+  });
+
   it("keeps one chain and one copy of every sweep when settings change while running", async () => {
     useAnalyzer.getState().run();
     await settle(10);

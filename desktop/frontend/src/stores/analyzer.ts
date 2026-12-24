@@ -67,8 +67,12 @@ type Analyzer = {
   addSignal: (type: Signal["type"]) => number;
   editSignal: (id: number, change: Partial<Signal>) => void;
   removeSignal: (id: number) => void;
+  /** The user wants live sweeps. Stays true while the page is closed or the engine is away. */
+  wanted: boolean;
   run: () => void;
   stop: () => void;
+  /** Until the page is open again. */
+  pause: () => void;
   single: () => void;
   hold: () => void;
   releaseHeld: () => void;
@@ -201,7 +205,7 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
     },
     quantity: "level", linear: false, refDb: 0, dbPerDiv: 10, heat: null,
     show: { peaks: true, noise: true, occupied: false },
-    running: false, sweepIndex: 0, live: null, held: [], waterfall: null, cursors: { a: null, b: null },
+    running: false, wanted: true, sweepIndex: 0, live: null, held: [], waterfall: null, cursors: { a: null, b: null },
     computeMs: 0, error: null,
 
     configure: (patch) => change({ settings: { ...get().settings, ...patch } }),
@@ -234,10 +238,11 @@ export const useAnalyzer = create<Analyzer>((set, get) => {
     removeSignal: (id) => change({ signals: get().signals.filter((s) => s.id !== id) }),
     run: () => {
       if (get().running) return;
-      change({ running: true, sweepIndex: get().sweepIndex + 1 });
+      change({ running: true, wanted: true, sweepIndex: get().sweepIndex + 1 });
     },
-    stop: () => set({ running: false }),
-    single: () => change({ running: false, sweepIndex: get().sweepIndex + 1 }),
+    stop: () => set({ running: false, wanted: false }),
+    pause: () => set({ running: false }),
+    single: () => change({ running: false, wanted: false, sweepIndex: get().sweepIndex + 1 }),
     hold: () => {
       const { live, held } = get();
       if (live) set({ held: [...held, live].slice(-3) });

@@ -40,26 +40,26 @@ A box is ticked only when the code exists **and** its tests pass.
 ## Phase 7: desktop application
 - [x] API foundation: token, errors, display reduction, background jobs with progress, partial curves and cancel
 - [x] API for the laboratories (`/labs/<name>`): plots with units, zoom into full data, CSV of every point
-- [ ] API for settings, experiments and the trained classifier
+- [x] API for settings, experiments and the trained classifier
 - [x] Packaged engine: starts, runs studies in worker processes, stops, leaves nothing behind (same tests as the source: set `SPECTRA_ENGINE_EXE`)
 - [x] Tauri window that starts, restarts and stops the packaged engine; nothing stays behind after closing, a crash or a kill during a study (`node desktop/tests/window.mjs`)
-- [ ] Spectrum Analyzer design approved by the owner (built and reviewed once; screenshots sent, no answer yet)
-- [x] 8 of 13 workspaces: Signal Generator, Spectrum Analyzer, Modulation, Filter Designer, Channel Simulator, Signal Detection, Adaptive Filtering, Receiver
-- [ ] 5 of 13 workspaces: Overview, Performance, Experiments, Documentation, Settings
-- [ ] Top bar: workspace, status, sampling rate, experiment, engine state, theme
+- [ ] Design approved by the owner (reviewed twice by a fresh reviewer; pictures sent, no answer yet)
+- [x] All 13 workspaces
+- [x] Top bar: workspace, status, sampling rate, experiment, engine state, theme
 - [x] Analyzer: spans, centre, scale, averaging, zoom, pan, markers, cursors, overlays, linear/dB, CSV and image export
-- [ ] 14 reusable plots with units, legends, tooltips, export
+- [x] 14 kinds of plot with units, legends, reading under the pointer, zoom, pan, export
 
 ## Phase 8: research and validation
-- [ ] Monte Carlo experiments: BER, SER, EVM vs SNR, ROC, convergence, algorithm comparison
-- [ ] Experiment store: create, run, save, reload, compare; seed, parameters, version, time
-- [ ] CSV, JSON, PDF reports
-- [ ] MATLAB scripts and reference data sets
-- [ ] Benchmarks
+- [x] Monte Carlo experiments: BER, SER, EVM vs SNR, ROC, convergence, classifier accuracy, algorithm comparison
+- [x] Experiment store: create, run, save, reload, compare; seed, parameters, version, time
+- [x] CSV, JSON, PDF reports
+- [x] MATLAB scripts and reference data sets, checked for syntax and formulas
+- [ ] MATLAB scripts run in MATLAB
+- [x] Benchmarks
 
 ## Phase 9: production
 - [ ] Full test run, installer, clean install check, error handling
-- [ ] User guide, theory notes, demonstration scenarios
+- [x] User guide, theory notes, demonstration scenarios
 - [ ] Final verification in the installed program
 
 ## Known deviations from the specification

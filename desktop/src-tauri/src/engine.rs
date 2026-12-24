@@ -15,7 +15,7 @@ use tauri::{AppHandle, Manager, State};
 
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// The first start after an installation is slow: the virus scanner reads every file.
-const START_LIMIT: Duration = Duration::from_secs(90);
+const START_LIMIT: Duration = Duration::from_secs(180);
 const STOP_LIMIT: Duration = Duration::from_secs(3);
 
 #[derive(Clone, Serialize)]

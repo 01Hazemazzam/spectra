@@ -62,6 +62,7 @@ class Job:
 
 
 WORKER_MEMORY = 400 * 2**20  # a worker needs about 110 MB; the rest is room for its data
+IDLE_SECONDS = 60.0  # starting workers again takes about a second
 
 
 def default_workers() -> int:
@@ -72,7 +73,9 @@ def default_workers() -> int:
 
 
 class JobManager:
-    def __init__(self, workers: int | None = None) -> None:
+    def __init__(self, workers: int | None = None, idle_seconds: float = IDLE_SECONDS) -> None:
+        self._idle_seconds = idle_seconds
+        self._idle: threading.Timer | None = None
         self._automatic = workers is None
         self.workers = workers or default_workers()
         self.kept: dict[str, dict[str, Any]] = {}
@@ -120,6 +123,8 @@ class JobManager:
     def close(self) -> None:
         for job in self.all():
             job.stop.set()
+        if self._idle:
+            self._idle.cancel()
         self._thread.shutdown(wait=False, cancel_futures=True)
         end_child_processes()
 
@@ -132,9 +137,19 @@ class JobManager:
             self._pool.shutdown(wait=False, cancel_futures=True)
             self._pool = None
 
+    def _release_later(self) -> None:
+        """Idle workers hold memory that other programs may need."""
+        self._idle = threading.Timer(
+            self._idle_seconds, lambda: self._thread.submit(self._drop_pool)
+        )
+        self._idle.daemon = True
+        self._idle.start()
+
     def _run(self, job: Job) -> None:
         if job.state != "queued":
             return
+        if self._idle:
+            self._idle.cancel()
         job.state, job.started = "running", time.time()
         job.version += 1
 
@@ -188,6 +203,8 @@ class JobManager:
         except Exception as e:
             log.exception("Study %s failed", job.plan.kind)
             self._finish(job, "failed", f"Internal error: {type(e).__name__}: {e}")
+        finally:
+            self._release_later()
 
 
 def end_child_processes() -> None:

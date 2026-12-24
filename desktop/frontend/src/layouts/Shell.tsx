@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Button, Segmented } from "../components/controls";
 import { GROUPS, WORKSPACES } from "../modules/registry";
 import { inDesktop } from "../services/desktop";
@@ -48,9 +48,16 @@ function TopBar() {
   const { state, fs } = useApp((s) => s.activity);
   const experiment = useApp((s) => s.experiment);
   const name = useApp((s) => WORKSPACES.find((w) => w.id === s.workspace)?.name);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (engineState !== "starting") return;
+    const timer = setTimeout(() => setSlow(true), 6000);
+    return () => clearTimeout(timer);
+  }, [engineState]);
   const states = {
     ready: ["bg-good", `Engine ${engine?.version ?? ""} connected`],
-    starting: ["bg-ink-3", "Engine starting"],
+    starting: ["bg-ink-3", slow ? "Engine starting. The first time takes about a minute" : "Engine starting"],
     offline: ["bg-critical", "Engine offline"],
   } as const;
   const [dot, text] = states[engineState];

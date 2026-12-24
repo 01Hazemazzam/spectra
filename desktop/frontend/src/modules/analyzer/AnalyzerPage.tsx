@@ -23,11 +23,11 @@ const DETECTORS = [
 export function AnalyzerPage() {
   const ready = useApp((s) => s.engineState === "ready");
   useEffect(() => {
-    // At the first start, and again when the engine is back after a failure.
-    const { live, error, run } = useAnalyzer.getState();
-    if (ready && (!live || error)) run();
+    // At the first start, when the page opens again, and when the engine is back after a failure.
+    const { wanted, run } = useAnalyzer.getState();
+    if (ready && wanted) run();
   }, [ready]);
-  useEffect(() => () => useAnalyzer.getState().stop(), []);
+  useEffect(() => () => useAnalyzer.getState().pause(), []);
   const state = useAnalyzer((s) => `${s.error ? "Halted" : s.running ? "Running" : "Stopped"}, sweep ${s.sweepIndex}`);
   const fs = useAnalyzer((s) => s.fs);
   useEffect(() => useApp.setState({ activity: { state, fs } }), [state, fs]);
