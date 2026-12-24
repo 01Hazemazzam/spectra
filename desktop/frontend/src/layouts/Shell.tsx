@@ -4,6 +4,7 @@ import { GROUPS, WORKSPACES } from "../modules/registry";
 import { inDesktop } from "../services/desktop";
 import { si } from "../services/units";
 import { useApp } from "../stores/app";
+import { useStudy } from "../stores/study";
 
 export function Shell() {
   const { connectEngine, checkEngine } = useApp.getState();
@@ -14,6 +15,7 @@ export function Shell() {
   }, [connectEngine, checkEngine]);
 
   const workspace = useApp((s) => s.workspace);
+  const running = useStudy((s) => s.busy);
   const open = useApp((s) => s.open);
   const Page = WORKSPACES.find((w) => w.id === workspace)?.page;
 
@@ -29,6 +31,7 @@ export function Shell() {
                   title={page ? undefined : "Not built yet"} onClick={() => open(id)}
                   className={`h-7 w-full px-3 text-left ${id === workspace ? "bg-ink font-semibold text-chassis" : page ? "text-ink-2 hover:text-ink" : "text-ink-3"}`}>
                   {name}
+                  {id === "performance" && running && <span className="ml-2 inline-block size-2 rounded-full bg-good" title="A study is running" role="img" aria-label="A study is running" />}
                 </button>
               </li>
             ))}
@@ -43,6 +46,7 @@ export function Shell() {
 function TopBar() {
   const { theme, setTheme, engine, engineState, engineError, connectEngine } = useApp();
   const { state, fs } = useApp((s) => s.activity);
+  const experiment = useApp((s) => s.experiment);
   const name = useApp((s) => WORKSPACES.find((w) => w.id === s.workspace)?.name);
   const states = {
     ready: ["bg-good", `Engine ${engine?.version ?? ""} connected`],
@@ -56,7 +60,7 @@ function TopBar() {
       <span className="text-[15px] font-semibold text-ink">{name}</span>
       <span className="min-w-28" data-state>{state}</span>
       <span>Sampling <span className="reading text-ink">{fs === null ? "none" : si(fs, "Hz")}</span></span>
-      <span>Experiment <span className="text-ink">none</span></span>
+      <span className="max-w-64 truncate">Experiment <span className="text-ink">{experiment ?? "none"}</span></span>
       <span className="ml-auto flex items-center gap-1.5" role="status">
         <span aria-hidden className={`size-2 rounded-full ${dot}`} />
         <span title={engineError ?? undefined}>{text}</span>

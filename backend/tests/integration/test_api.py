@@ -3,7 +3,9 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
+from pathlib import Path
 
 import httpx
 import numpy as np
@@ -24,8 +26,8 @@ def unpack(a):
 
 
 @pytest.fixture
-def client():
-    return TestClient(create_app(TOKEN), base_url="http://127.0.0.1", headers=AUTH)
+def client(tmp_path):
+    return TestClient(create_app(TOKEN, tmp_path), base_url="http://127.0.0.1", headers=AUTH)
 
 
 def test_access_control(client):
@@ -37,7 +39,7 @@ def test_access_control(client):
     preflight["origin"] = "http://tauri.localhost"
     assert client.options("/health", headers=preflight).status_code == 200
     with pytest.raises(ValueError):
-        create_app("short")
+        create_app("short", Path())
 
 
 def test_sweep(client):
@@ -83,7 +85,12 @@ ENGINE = [PACKAGED] if PACKAGED else [sys.executable, "-m", "spectra.api"]
 
 
 def start_engine(*args):
-    env = {**os.environ, "SPECTRA_TOKEN": TOKEN}
+    # The folder of the user is never touched by a test.
+    env = {
+        "SPECTRA_DATA": tempfile.mkdtemp(prefix="spectra-test-"),
+        **os.environ,
+        "SPECTRA_TOKEN": TOKEN,
+    }
     p = subprocess.Popen([*ENGINE, "--workers", "2", *args], stdout=subprocess.PIPE, env=env)
     port = json.loads(p.stdout.readline())["port"]
     return p, httpx.Client(base_url=f"http://127.0.0.1:{port}", headers=AUTH, timeout=20)

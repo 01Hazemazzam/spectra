@@ -26,7 +26,7 @@ export function Panel({ name, title, legend, reading, note, table, choice, tabs,
   return (
     <figure aria-label={title} className={`group flex min-h-0 min-w-0 flex-col bg-screen ${className}`}>
       <figcaption className="flex h-8 shrink-0 items-center gap-3 overflow-hidden px-3 whitespace-nowrap">
-        {tabs ?? <span className="font-semibold text-ink">{title}</span>}
+        {tabs ? <span className="shrink-0">{tabs}</span> : <span className="font-semibold text-ink">{title}</span>}
         {choice}
         {legend.length > 1 && legend.map((e) => <Key key={e.name} {...e} />)}
         {note && <span className="truncate text-ink-3">{note}</span>}

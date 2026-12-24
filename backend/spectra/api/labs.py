@@ -46,7 +46,7 @@ def _size(result: dict[str, Any]) -> int:
     return sum(a.nbytes for a in arrays)
 
 
-def _compute(name: str, raw: dict) -> tuple[BaseModel, dict[str, Any]]:
+def compute(name: str, raw: dict) -> tuple[BaseModel, dict[str, Any]]:
     if name not in LABS:
         raise ParameterError(f"Unknown laboratory. Use one of: {', '.join(LABS)}.")
     spec = LABS[name].spec.model_validate(raw)
@@ -104,7 +104,7 @@ def encode(value: Any, max_points: int, limits: tuple[float, float] | None = Non
 
 @router.post("/{name}")
 def run(name: str, request: LabRequest) -> dict:
-    _, result = _compute(name, request.spec)
+    _, result = compute(name, request.spec)
     return {
         key: encode(value, request.max_points, request.ranges.get(key))
         for key, value in result.items()
@@ -136,7 +136,7 @@ def _columns(view: Any) -> dict[str, NDArray]:
 @router.post("/{name}/table.csv")
 def table(name: str, request: TableRequest) -> Response:
     """All points of one plot, not thinned out."""
-    spec, result = _compute(name, request.spec)
+    spec, result = compute(name, request.spec)
     if request.plot not in result:
         raise ParameterError(f"There is no plot '{request.plot}' in this result.")
     columns = _columns(result[request.plot])

@@ -19,7 +19,7 @@ export type Lab<S extends object, R extends object> = {
   zoom: (plot: string, range: Range | null) => void;
   refresh: () => void;
 };
-export type LabStore<S extends object, R extends object> = UseBoundStore<StoreApi<Lab<S, R>>> & { lab: string; sent: (spec: S) => object };
+export type LabStore<S extends object, R extends object> = UseBoundStore<StoreApi<Lab<S, R>>> & { lab: string; initial: S; sent: (spec: S) => object };
 
 /**
  * One workspace: its settings and the last result. Every change is computed at once. Only one
@@ -64,7 +64,7 @@ export function createLab<S extends object, R extends object>(lab: string, initi
     }
     return {
       spec: initial, result: null, ranges: {}, zooms: {}, busy: false, error: null, ms: 0,
-      change: (patch) => { set({ spec: { ...get().spec, ...patch } }); void compute(); },
+      change: (patch) => { useApp.setState({ experiment: null }); set({ spec: { ...get().spec, ...patch } }); void compute(); },
       replace: (spec) => { set({ spec, zooms: {} }); void compute(); },
       zoom: (plot, range) => {
         set({ zooms: { ...get().zooms, [plot]: range } });
@@ -73,7 +73,7 @@ export function createLab<S extends object, R extends object>(lab: string, initi
       refresh: () => void compute(),
     };
   });
-  return Object.assign(store, { lab, sent });
+  return Object.assign(store, { lab, initial, sent });
 }
 
 const parts = (zooms: Record<string, Range | null>) =>

@@ -2,6 +2,8 @@
 
 import csv
 import io
+import tempfile
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -17,7 +19,11 @@ NOISE = {"kind": "noise", "power": 1.0}
 
 @pytest.fixture(scope="module")
 def http():
-    return TestClient(create_app(TOKEN, workers=1), base_url="http://127.0.0.1", headers=AUTH)
+    return TestClient(
+        create_app(TOKEN, Path(tempfile.gettempdir(), "spectra-unused"), workers=1),
+        base_url="http://127.0.0.1",
+        headers=AUTH,
+    )
 
 
 @pytest.fixture
@@ -199,7 +205,7 @@ def test_bugs_are_reported_as_bugs(monkeypatch):
 
     monkeypatch.setitem(LABS, "theory", type(LABS["theory"])(LABS["theory"].spec, broken))
     client = TestClient(
-        create_app(TOKEN, workers=1),
+        create_app(TOKEN, Path(tempfile.gettempdir(), "spectra-unused"), workers=1),
         base_url="http://127.0.0.1",
         headers=AUTH | {"origin": "http://tauri.localhost"},
     )

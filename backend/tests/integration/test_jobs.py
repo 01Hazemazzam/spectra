@@ -6,12 +6,17 @@ import psutil
 import pytest
 from test_api import SCENE, start_engine
 
-from spectra.core import ParameterError, db, plain
+from spectra.core import db, get_max_samples, plain
 from spectra.experiments import BerSpec, run_ber, worker_pool
 from spectra.experiments.convergence import ConvergenceSpec, run_convergence
+from spectra.experiments.plan import Case, Plan
 from spectra.jobs import FINISHED, JobManager
 
 LONG = {"scheme": "16qam", "ebn0_db": [14.0, 15.0], "min_errors": 10**6, "max_bits": 10**9}
+
+
+def plan(spec):
+    return {"kind": "ber", "cases": [{"label": "Test", "spec": spec}]}
 
 
 def wait(job, seconds=60):
@@ -40,7 +45,7 @@ def test_processes_stay_small(engine):
     """Without the thread limit every process reserved more than 1 GB, enough to bring down other
     programs on the computer."""
     p, http = engine
-    job = http.post("/jobs", json={"kind": "ber", "spec": LONG}).json()
+    job = http.post("/jobs", json=plan(LONG)).json()
     while http.get(f"/jobs/{job['id']}").json()["partial"] is None:
         time.sleep(0.05)
     family = [psutil.Process(p.pid), *psutil.Process(p.pid).children(recursive=True)]
@@ -58,21 +63,40 @@ def test_plain_json():
 
 def test_job_gives_the_same_curve_as_the_engine(manager):
     spec = {"scheme": "qpsk", "ebn0_db": [0, 4], "min_errors": 500, "seed": 3}
-    job = wait(manager.start("ber", spec))
+    job = wait(manager.start(Plan(**plan(spec))))
     assert job.state == "done" and job.fraction == 1
     direct = run_ber(BerSpec(**spec))
-    assert [p["ber"]["errors"] for p in job.result["points"]] == [p.bits.errors for p in direct]
+    assert [p["ber"]["errors"] for p in job.result["cases"][0]["result"]["points"]] == [
+        p.bits.errors for p in direct
+    ]
 
 
-def test_bad_specification_is_refused_at_the_start(manager):
-    with pytest.raises(ParameterError):
-        manager.start("nonsense", {})
-    with pytest.raises(ValueError):
-        manager.start("ber", {"scheme": "qpsk", "ebn0_db": []})
+def test_bad_plan_is_refused_with_the_name_of_the_case():
+    with pytest.raises(ValueError, match="Unknown study"):
+        Plan(kind="nonsense", cases=[Case(label="A")])
+    with pytest.raises(ValueError, match="Second: ebn0_db: List should have at least 1 item"):
+        Plan(kind="ber", cases=[
+            Case(label="First", spec={"ebn0_db": [0]}), Case(label="Second", spec={"ebn0_db": []}),
+        ])  # fmt: skip
+    with pytest.raises(ValueError, match="its own name"):
+        Plan(kind="roc", cases=[Case(label="A"), Case(label="A")])
+
+
+def test_cases_run_one_after_the_other(manager):
+    cases = [Case(label=str(n), spec={"ebn0_db": [0, 2], "seed": n}) for n in range(3)]
+    job = wait(manager.start(Plan(kind="ber", cases=cases)))
+    assert job.state == "done" and len(job.result["cases"]) == 3
+    errors = [c["result"]["points"][0]["ber"]["errors"] for c in job.result["cases"]]
+    assert len(set(errors)) == 3 and all(c["seconds"] > 0 for c in job.result["cases"])
+
+
+def test_workers_know_the_sample_limit():
+    with worker_pool(1, 123_456) as pool:
+        assert pool.submit(get_max_samples).result() == 123_456
 
 
 def test_running_and_queued_jobs_can_be_cancelled(manager):
-    first, second = manager.start("ber", LONG), manager.start("ber", LONG)
+    first, second = manager.start(Plan(**plan(LONG))), manager.start(Plan(**plan(LONG)))
     while first.partial is None:
         time.sleep(0.02)
     manager.cancel(second.id)
@@ -82,23 +106,23 @@ def test_running_and_queued_jobs_can_be_cancelled(manager):
     wait(first, 5)
     assert first.state == "cancelled" and time.monotonic() - began < 2
     # The manager still works after a cancel.
-    assert wait(manager.start("ber", {"ebn0_db": [0]})).state == "done"
+    assert wait(manager.start(Plan(**plan({"ebn0_db": [0]})))).state == "done"
 
 
 def test_lost_worker_is_reported_and_replaced(manager):
-    job = manager.start("ber", LONG)
+    job = manager.start(Plan(**plan(LONG)))
     while job.partial is None:
         time.sleep(0.02)
     for child in psutil.Process().children(recursive=True):
         child.kill()
     wait(job, 20)
     assert job.state == "failed" and "worker process" in job.error
-    assert wait(manager.start("ber", {"ebn0_db": [0]})).state == "done"
+    assert wait(manager.start(Plan(**plan({"ebn0_db": [0]})))).state == "done"
 
 
 def test_progress_stream_and_live_sweeps_during_a_job(engine):
     _, http = engine
-    job = http.post("/jobs", json={"kind": "ber", "spec": LONG}).json()
+    job = http.post("/jobs", json=plan(LONG)).json()
     seen, sweeps = [], []
     with http.stream("GET", f"/jobs/{job['id']}/events") as stream:
         for line in stream.iter_lines():
@@ -122,7 +146,7 @@ def test_progress_stream_and_live_sweeps_during_a_job(engine):
 @pytest.mark.parametrize("how", ["shutdown", "kill"])
 def test_no_process_is_left_when_the_engine_ends_during_a_job(engine, how):
     p, http = engine
-    job = http.post("/jobs", json={"kind": "ber", "spec": LONG}).json()
+    job = http.post("/jobs", json=plan(LONG)).json()
     while http.get(f"/jobs/{job['id']}").json()["partial"] is None:
         time.sleep(0.05)
     family = psutil.Process(p.pid).children(recursive=True)

@@ -17,9 +17,11 @@ from typing import Any, Literal
 
 import psutil
 
-from .core import ParameterError, SpectraError
+from .core import ParameterError, SpectraError, get_max_samples
 from .experiments import Cancelled, worker_pool
 from .experiments.catalog import STUDIES, Progress
+from .experiments.plan import Plan
+from .experiments.summary import summarize
 
 State = Literal["queued", "running", "done", "cancelled", "failed"]
 FINISHED = ("done", "cancelled", "failed")
@@ -29,14 +31,14 @@ log = logging.getLogger("spectra.jobs")
 
 @dataclass(slots=True)
 class Job:
-    kind: str
-    spec: Any
+    plan: Plan
     id: str = field(default_factory=lambda: uuid.uuid4().hex)
     state: State = "queued"
     fraction: float = 0.0
     partial: dict[str, Any] | None = None
     result: dict[str, Any] | None = None
     error: str | None = None
+    workers: int = 0
     created: float = field(default_factory=time.time)
     started: float | None = None
     finished: float | None = None
@@ -48,7 +50,8 @@ class Job:
         end = self.finished or time.time()
         return {
             "id": self.id,
-            "kind": self.kind,
+            "kind": self.plan.kind,
+            "labels": [c.label for c in self.plan.cases],
             "state": self.state,
             "fraction": self.fraction,
             "seconds": end - self.started if self.started else 0.0,
@@ -70,18 +73,17 @@ def default_workers() -> int:
 
 class JobManager:
     def __init__(self, workers: int | None = None) -> None:
+        self._automatic = workers is None
         self.workers = workers or default_workers()
-        self.kept: dict[str, Any] = {}
-        """Results that stay in memory, such as the trained classifier."""
+        self.kept: dict[str, dict[str, Any]] = {}
+        """Objects of the last study that left some, by case: the trained classifiers."""
         self._jobs: OrderedDict[str, Job] = OrderedDict()
         self._lock = threading.Lock()
         self._thread = ThreadPoolExecutor(1, thread_name_prefix="study")
         self._pool: ProcessPoolExecutor | None = None
 
-    def start(self, kind: str, spec: dict[str, Any]) -> Job:
-        if kind not in STUDIES:
-            raise ParameterError(f"Unknown study. Use one of: {', '.join(STUDIES)}.")
-        job = Job(kind, STUDIES[kind].spec.model_validate(spec))
+    def start(self, plan: Plan) -> Job:
+        job = Job(plan)
         with self._lock:
             self._jobs[job.id] = job
             old = [j.id for j in self._jobs.values() if j.state in FINISHED][:-KEEP_FINISHED]
@@ -107,12 +109,13 @@ class JobManager:
             self._finish(job, "cancelled")
         return job
 
-    def set_workers(self, workers: int) -> None:
-        """Takes effect with the next study."""
-        if not 1 <= workers <= 61:  # Windows cannot wait for more processes than this
+    def set_workers(self, workers: int | None) -> None:
+        """Takes effect with the next study. None chooses from the free memory."""
+        if workers is not None and not 1 <= workers <= 61:  # Windows cannot wait for more
             raise ParameterError("Use between 1 and 61 worker processes.")
         self._thread.submit(self._drop_pool)
-        self.workers = workers
+        self._automatic = workers is None
+        self.workers = workers or default_workers()
 
     def close(self) -> None:
         for job in self.all():
@@ -135,17 +138,41 @@ class JobManager:
         job.state, job.started = "running", time.time()
         job.version += 1
 
+        done: list[dict[str, Any]] = []
+
         def report(fraction: float, partial: dict[str, Any] | None) -> None:
-            job.fraction = max(job.fraction, min(fraction, 1.0))
+            share = (len(done) + min(fraction, 1.0)) / len(job.plan.cases)
+            job.fraction = max(job.fraction, share)
             if partial is not None:
-                job.partial = partial
+                job.partial = {"cases": [*done, {"result": partial}]}
             job.version += 1
 
         try:
+            if self._automatic and (wanted := default_workers()) != self.workers:
+                if self._pool is None or wanted > self.workers:  # there is more free memory now
+                    self._drop_pool()
+                    self.workers = wanted
             if self._pool is None:
-                self._pool = worker_pool(self.workers)
-            progress = Progress(self._pool, 2 * self.workers, report, job.stop.is_set, self.kept)
-            job.result = STUDIES[job.kind].run(job.spec, progress)
+                self._pool = worker_pool(self.workers, get_max_samples())
+            job.workers = self.workers
+            kept: dict[str, dict[str, Any]] = {}
+            for case, spec in zip(job.plan.cases, job.plan.specs(), strict=True):
+                objects = kept.setdefault(case.label, {})
+                progress = Progress(
+                    self._pool, 2 * self.workers, report, job.stop.is_set, objects
+                )  # fmt: skip
+                began = time.perf_counter()
+                result = STUDIES[job.plan.kind].run(spec, progress)
+                seconds = time.perf_counter() - began
+                done.append(
+                    {"result": result, "summary": summarize(job.plan.kind, result),
+                     "seconds": seconds}
+                )  # fmt: skip
+                job.partial = {"cases": list(done)}
+                job.version += 1
+            if any(kept.values()):
+                self.kept = kept
+            job.result = {"cases": done}
             job.fraction = 1.0
             self._finish(job, "done")
         except Cancelled:
@@ -159,7 +186,7 @@ class JobManager:
         except MemoryError:
             self._finish(job, "failed", "Not enough memory for this study. Make it smaller.")
         except Exception as e:
-            log.exception("Study %s failed", job.kind)
+            log.exception("Study %s failed", job.plan.kind)
             self._finish(job, "failed", f"Internal error: {type(e).__name__}: {e}")
 
 

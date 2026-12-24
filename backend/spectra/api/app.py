@@ -5,6 +5,7 @@ import logging
 import os
 import time
 from collections.abc import Callable
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -15,9 +16,11 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from .. import __version__
-from ..core import SpectraError, get_max_samples
+from ..core import SpectraError, get_max_samples, set_max_samples
+from ..experiments.store import ExperimentStore
 from ..jobs import JobManager
-from . import jobs, labs, spectrum
+from ..settings import Settings
+from . import classifier, experiments, jobs, labs, settings, spectrum
 
 log = logging.getLogger("spectra")
 TAURI_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"]
@@ -75,13 +78,21 @@ class ReportBugs:
 
 
 def create_app(
-    token: str, shutdown: Callable[[], None] = lambda: None, workers: int | None = None
+    token: str,
+    data: Path,
+    shutdown: Callable[[], None] = lambda: None,
+    workers: int | None = None,
 ) -> FastAPI:
     if len(token) < 16:
         raise ValueError("The access token must have at least 16 characters.")
     app = FastAPI(title="SPECTRA engine", version=__version__, docs_url=None, redoc_url=None,
                   openapi_url=None)  # fmt: skip
-    app.state.jobs = JobManager(workers)
+    chosen = Settings.load(data)
+    set_max_samples(chosen.max_samples)
+    app.state.data = data
+    app.state.settings = chosen
+    app.state.store = ExperimentStore(data)
+    app.state.jobs = JobManager(workers or chosen.workers)
     started = time.monotonic()
 
     app.add_middleware(ReportBugs)
@@ -102,6 +113,11 @@ def create_app(
     async def on_invalid(_: Request, e: RequestValidationError | ValidationError):
         fields = _readable(e.errors())
         return JSONResponse({"error": {"message": fields[0]["message"], "fields": fields}}, 422)
+
+    @app.exception_handler(OSError)
+    async def on_disk(_: Request, e: OSError):
+        text = f"The data folder cannot be used: {e.strerror or e}. Is the disk full or locked?"
+        return JSONResponse({"error": {"message": text}}, 507)
 
     @app.exception_handler(MemoryError)
     async def on_memory(_: Request, e: MemoryError):
@@ -125,6 +141,6 @@ def create_app(
         shutdown()
         return {"status": "stopping"}
 
-    for part in (spectrum, jobs, labs):
+    for part in (spectrum, jobs, labs, experiments, classifier, settings):
         app.include_router(part.router)
     return app

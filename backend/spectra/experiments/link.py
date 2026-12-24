@@ -88,6 +88,8 @@ class LinkBerSpec(BaseModel):
     link: LinkSpec = Field(default_factory=LinkSpec)
     ebn0_db: list[float] = Field(min_length=1, max_length=100)
     min_errors: int = Field(200, ge=1)
+    min_frames: int = Field(20, ge=1, le=100_000)
+    """Errors in one frame go together, so the interval needs several frames."""
     max_frames: int = Field(100, ge=1, le=100_000)
 
 
@@ -124,8 +126,10 @@ class LinkPoint:
 def _chunk(spec: LinkBerSpec, point: int, index: int) -> _Tally:
     r = _run(spec.link, chunk_seed(spec.link.seed, point, index), spec.ebn0_db[point])
     found = r.received.detected
-    return _Tally(r.bits, r.symbols, 1, int(not found), int(r.bits.errors > 0),
-                  r.evm**2 if found else 0.0)  # fmt: skip
+    return _Tally(
+        r.bits.as_group(), r.symbols.as_group(), 1, int(not found), int(r.bits.errors > 0),
+        r.evm**2 if found else 0.0,
+    )  # fmt: skip
 
 
 def run_link_ber(
@@ -147,11 +151,13 @@ def run_link_ber(
         )  # fmt: skip
 
     def update(i: int, t: _Tally, chunks: int) -> None:
-        finished = max(chunks / spec.max_frames, min(t.bits.errors / spec.min_errors, 1.0))
+        wanted = min(t.bits.errors / spec.min_errors, t.frames / spec.min_frames, 1.0)
+        finished = max(chunks / spec.max_frames, wanted)
         on_update(i, point(i, t), finished)
 
     tallies = run_points(
-        _chunk, spec, len(spec.ebn0_db), lambda t: t.bits.errors >= spec.min_errors,
+        _chunk, spec, len(spec.ebn0_db),
+        lambda t: t.bits.errors >= spec.min_errors and t.frames >= spec.min_frames,
         spec.max_frames, pool=pool, lookahead=lookahead, on_update=update, cancelled=cancelled,
     )  # fmt: skip
     return [point(i, t) for i, t in enumerate(tallies)]

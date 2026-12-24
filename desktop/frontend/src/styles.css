@@ -85,6 +85,18 @@
   button:not(:disabled) {
     cursor: pointer;
   }
+  progress {
+    appearance: none;
+    border: 0;
+    background: var(--line);
+  }
+  progress::-webkit-progress-bar {
+    background: var(--line);
+  }
+  progress::-webkit-progress-value {
+    background: var(--ink);
+    transition: width 0.15s linear;
+  }
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 1px;

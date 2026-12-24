@@ -1,7 +1,10 @@
 import { type ReactNode, useEffect } from "react";
 import { labTable } from "../services/labs";
+import { merge } from "../services/merge";
 import type { LabStore } from "../stores/lab";
 import { useApp } from "../stores/app";
+import { WORKSPACES } from "../modules/registry";
+import { SaveBox } from "./SaveBox";
 import type { Range } from "../types/lab";
 
 /** What a line plot needs from its workspace: the zoom and the table of all points. */
@@ -22,12 +25,18 @@ export function LabPage<S extends object, R extends object>({ lab, fs, settings,
   /** Rendered once there is a result. */
   children: ReactNode;
 }) {
-  const { result, busy, error, ms } = lab();
+  const { result, busy, error, ms, spec } = lab();
   const ready = useApp((s) => s.engineState === "ready");
+  const pending = useApp((s) => s.pending);
+  const name = useApp((s) => WORKSPACES.find((w) => w.id === s.workspace)?.name ?? "");
   useEffect(() => {
-    const { result, error, refresh } = lab.getState();
-    if (ready && (!result || error)) refresh();
-  }, [ready, lab]);
+    const { result, error, refresh, replace } = lab.getState();
+    if (!ready) return;
+    if (pending?.lab === lab.lab) {
+      useApp.setState({ pending: null });
+      replace(merge(lab.initial, pending.screen));
+    } else if (!result || error) refresh();
+  }, [ready, lab, pending]);
   const state = error ? "Halted" : busy ? "Computing" : result ? `Computed in ${Math.round(ms)} ms` : "Waiting for the engine";
   useEffect(() => useApp.setState({ activity: { state, fs } }), [state, fs]);
 
@@ -39,7 +48,10 @@ export function LabPage<S extends object, R extends object>({ lab, fs, settings,
         <div className={`min-h-0 flex-1 ${error ? "opacity-40" : ""}`}>{result && children}</div>
         {result && readings && <div className={error ? "opacity-40" : ""}>{readings}</div>}
       </div>
-      <aside aria-label="Settings" className="min-h-0 overflow-y-auto border-l border-line bg-chassis">{settings}</aside>
+      <aside aria-label="Settings" className="min-h-0 overflow-y-auto border-l border-line bg-chassis">
+        {settings}
+        <SaveBox suggestion={name} hint="Keeps settings, seed and readings." content={result && !error ? { lab: lab.lab, spec: lab.sent(spec), screen: spec } : null} />
+      </aside>
     </div>
   );
 }

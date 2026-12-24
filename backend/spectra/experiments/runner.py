@@ -16,6 +16,8 @@ from typing import Any, Protocol, Self
 import numpy as np
 from threadpoolctl import threadpool_limits
 
+from ..core.limits import DEFAULT_MAX_SAMPLES, set_max_samples
+
 
 class Tally(Protocol):
     def __add__(self, other: Self) -> Self: ...
@@ -35,15 +37,16 @@ def _end_with_parent() -> None:
     os._exit(1)
 
 
-def _start_worker() -> None:
+def _start_worker(max_samples: int) -> None:
     threadpool_limits(1)
+    set_max_samples(max_samples)
     # A worker holds both ends of its work queue, so it would wait forever for work from an engine
     # that was killed.
     threading.Thread(target=_end_with_parent, daemon=True).start()
 
 
-def worker_pool(workers: int) -> ProcessPoolExecutor:
-    return ProcessPoolExecutor(workers, initializer=_start_worker)
+def worker_pool(workers: int, max_samples: int = DEFAULT_MAX_SAMPLES) -> ProcessPoolExecutor:
+    return ProcessPoolExecutor(workers, initializer=_start_worker, initargs=(max_samples,))
 
 
 def run_points[T: Tally](

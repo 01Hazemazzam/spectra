@@ -4,19 +4,12 @@ from collections.abc import AsyncIterator
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, ConfigDict, Field
 
+from ..experiments.plan import Plan
 from ..jobs import FINISHED, Job, JobManager
 
 router = APIRouter(prefix="/jobs")
 INTERVAL = 0.1  # seconds between progress lines
-
-
-class JobRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    kind: str
-    spec: dict = Field(default_factory=dict)
 
 
 def manager(request: Request) -> JobManager:
@@ -24,8 +17,8 @@ def manager(request: Request) -> JobManager:
 
 
 @router.post("")
-def start(body: JobRequest, request: Request) -> dict:
-    return manager(request).start(body.kind, body.spec).snapshot()
+def start(plan: Plan, request: Request) -> dict:
+    return manager(request).start(plan).snapshot()
 
 
 @router.get("")

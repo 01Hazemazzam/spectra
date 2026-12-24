@@ -50,3 +50,6 @@ src = ["backend"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "NPY", "RUF"]
 ignore = ["RUF001", "RUF002", "RUF003", "B008"]
+
+[tool.ruff.lint.per-file-ignores]
+"backend/spectra/reporting/*" = ["E501"]  # prose and tables of names

@@ -8,7 +8,7 @@ const page = (load: () => Promise<Record<string, unknown>>, name: string) =>
  * The sidebar, in the order of the signal chain. `page: null` means not built yet.
  */
 export const GROUPS: Workspace[][] = [
-  [{ id: "overview", name: "Overview", page: null }],
+  [{ id: "overview", name: "Overview", page: page(() => import("./overview/OverviewPage"), "OverviewPage") }],
   [
     { id: "generator", name: "Signal Generator", page: page(() => import("./generator/GeneratorPage"), "GeneratorPage") },
     { id: "analyzer", name: "Spectrum Analyzer", page: page(() => import("./analyzer/AnalyzerPage"), "AnalyzerPage") },
@@ -22,12 +22,12 @@ export const GROUPS: Workspace[][] = [
     { id: "receiver", name: "Communication Receiver", page: page(() => import("./receiver/ReceiverPage"), "ReceiverPage") },
   ],
   [
-    { id: "performance", name: "Performance Laboratory", page: null },
-    { id: "experiments", name: "Experiments", page: null },
+    { id: "performance", name: "Performance Laboratory", page: page(() => import("./performance/PerformancePage"), "PerformancePage") },
+    { id: "experiments", name: "Experiments", page: page(() => import("./experiments/ExperimentsPage"), "ExperimentsPage") },
   ],
   [
     { id: "documentation", name: "Documentation", page: null },
-    { id: "settings", name: "Settings", page: null },
+    { id: "settings", name: "Settings", page: page(() => import("./settings/SettingsPage"), "SettingsPage") },
   ],
 ];
 export const WORKSPACES = GROUPS.flat();

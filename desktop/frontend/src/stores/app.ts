@@ -11,6 +11,10 @@ type App = {
   workspace: string;
   activity: Activity;
   open: (workspace: string) => void;
+  /** Name of the experiment that the screen shows, until something else runs. */
+  experiment: string | null;
+  /** Settings that a laboratory takes over when it opens. */
+  pending: { lab: string; screen: object } | null;
   theme: Theme;
   engine: Health | null;
   engineState: "starting" | "ready" | "offline";
@@ -24,7 +28,7 @@ type App = {
 
 const fromAddress = (): string => {
   const id = location.hash.slice(1);
-  return WORKSPACES.some((w) => w.id === id && w.page) ? id : "analyzer";
+  return WORKSPACES.some((w) => w.id === id && w.page) ? id : "overview";
 };
 const savedTheme = (): Theme => (localStorage.getItem("theme") === "light" ? "light" : "dark");
 let misses = 0;
@@ -37,6 +41,8 @@ export const useApp = create<App>((set, get) => ({
     location.hash = workspace;
     set({ workspace });
   },
+  experiment: null,
+  pending: null,
   theme: savedTheme(),
   engine: null,
   engineState: "starting",

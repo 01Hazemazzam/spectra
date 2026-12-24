@@ -27,7 +27,7 @@ export function OptionalNum({ toggle, initial, value, onChange, ...rest }: Omit<
   );
 }
 
-const small = (v: number) => (v === 0 ? "0" : v >= 0.01 ? v.toFixed(4) : v.toExponential(2).replace("-", "−"));
+export const small = (v: number) => (v === 0 ? "0" : v >= 0.01 ? v.toFixed(4) : v.toExponential(2).replace("-", "−"));
 
 /** An error rate is a count out of a total. With few errors the interval matters more than the value. */
 export function rateReading(name: string, rate: Rate, interval: [number, number]): Reading {

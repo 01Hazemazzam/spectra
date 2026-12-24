@@ -10,7 +10,8 @@ const token = randomBytes(24).toString("hex");
 const python = resolve(root, ".venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 const engine = spawn(python, ["-m", "spectra.api", "--parent-pid", String(process.pid)], {
   cwd: root,
-  env: { ...process.env, SPECTRA_TOKEN: token },
+  // Experiments made during development stay out of the Documents folder.
+  env: { SPECTRA_DATA: resolve(root, "build/dev-data"), ...process.env, SPECTRA_TOKEN: token },
   stdio: ["ignore", "pipe", "inherit"],
 });
 engine.on("exit", (code) => process.exit(code ?? 1));

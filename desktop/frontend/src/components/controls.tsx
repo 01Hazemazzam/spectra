@@ -79,6 +79,20 @@ export function NumberField({ label, value, unit = "", min = -Infinity, max = In
   );
 }
 
+/** Applies on Enter or when the field is left. An empty name is refused. */
+export function TextField({ label, value, onChange, placeholder }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft !== null && draft.trim() && draft.trim() !== value) onChange(draft.trim());
+    setDraft(null);
+  };
+  return (
+    <input aria-label={label} className={`${box} w-full select-text`} value={draft ?? value} placeholder={placeholder} spellCheck={false} maxLength={80}
+      onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+      onKeyDown={(e) => { if (e.key === "Enter") commit(); else if (e.key === "Escape") setDraft(null); }} />
+  );
+}
+
 type Option<T> = { value: T; label: string };
 
 export function Select<T extends string | number>({ label, value, options, onChange }: {
@@ -119,10 +133,10 @@ export function Segmented<T extends string>({ label, value, options, onChange }:
   );
 }
 
-export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, checked, onChange, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <label className="flex h-6 cursor-pointer items-center gap-2 text-ink-2 hover:text-ink">
-      <input type="checkbox" className="size-3.5 accent-ink" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+    <label className={`flex h-6 items-center gap-2 ${disabled ? "text-ink-3" : "cursor-pointer text-ink-2 hover:text-ink"}`}>
+      <input type="checkbox" className="size-3.5 accent-ink" disabled={disabled} checked={checked} onChange={(e) => onChange(e.target.checked)} />
       {label}
     </label>
   );
@@ -146,10 +160,10 @@ export function Button({ children, onClick, disabled, title, label }: {
 }
 
 /** Starts and stops a measurement. The lamp shows that it runs; the text says what a press will do. */
-export function RunButton({ running, onClick }: { running: boolean; onClick: () => void }) {
+export function RunButton({ running, onClick, disabled }: { running: boolean; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" onClick={onClick}
-      className="flex h-[22px] w-[62px] items-center gap-2 rounded-control border border-line bg-raised px-2 font-semibold text-ink hover:border-ink-3">
+    <button type="button" onClick={onClick} disabled={disabled}
+      className="flex h-[22px] w-[62px] items-center gap-2 rounded-control border border-line bg-raised px-2 font-semibold text-ink enabled:hover:border-ink-3 disabled:opacity-40">
       <span aria-hidden className={`size-2 rounded-full ${running ? "bg-good" : "border border-ink-3"}`} />
       {running ? "Stop" : "Run"}
     </button>

@@ -13,16 +13,16 @@ export function connect(url: string, token: string): void {
   connection.token = token;
 }
 
-async function send(path: string, body?: unknown): Promise<Response> {
+async function send(path: string, body?: unknown, method = body === undefined ? "GET" : "POST"): Promise<Response> {
   let response: Response;
   try {
     response = await fetch(connection.url + path, {
-      method: body === undefined ? "GET" : "POST",
+      method,
       headers: {
         "content-type": "application/json",
         ...(connection.token && { "x-spectra-token": connection.token }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : body instanceof Blob ? body : JSON.stringify(body),
     });
   } catch {
     throw new EngineOffline("The engine does not answer.");
@@ -35,6 +35,29 @@ async function send(path: string, body?: unknown): Promise<Response> {
 }
 
 export const post = (path: string, body: object): Promise<Response> => send(path, body);
+export const getJson = async <T>(path: string): Promise<T> => (await send(path)).json();
+export const postJson = async <T>(path: string, body: object = {}): Promise<T> => (await send(path, body)).json();
+export const getFile = async (path: string): Promise<Blob> => (await send(path)).blob();
+export const remove = async (path: string): Promise<void> => void (await send(path, undefined, "DELETE"));
+
+/** One JSON value per line, as the engine writes them. */
+export async function follow<T>(path: string, take: (value: T) => void): Promise<void> {
+  const reader = (await send(path)).body!.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = "";
+  for (;;) {
+    let part;
+    try {
+      part = await reader.read();
+    } catch {
+      throw new EngineOffline("The engine does not answer.");
+    }
+    if (part.done) return;
+    const lines = (rest + part.value).split("\n");
+    rest = lines.pop()!;
+    const last = lines.filter(Boolean).at(-1); // older lines are already out of date
+    if (last) take(JSON.parse(last) as T);
+  }
+}
 
 export function unpack(a: Packed): Float32Array | Float64Array {
   const binary = atob(a.data);

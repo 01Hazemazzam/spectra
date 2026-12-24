@@ -18,6 +18,7 @@ import uvicorn
 
 from .. import __version__
 from ..jobs import end_child_processes
+from ..settings import data_folder
 from .app import create_app
 
 
@@ -58,7 +59,7 @@ def main() -> int:
     def stop() -> None:
         server.should_exit = True
 
-    app = create_app(token, stop, args.workers)
+    app = create_app(token, data_folder(), stop, args.workers)
     config = uvicorn.Config(app, log_level="warning", access_log=False, timeout_graceful_shutdown=2)
     server = uvicorn.Server(config)
     with socket.socket() as listener:
