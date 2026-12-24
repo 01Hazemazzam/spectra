@@ -3,7 +3,7 @@
 ```
 ┌───────────────── SPECTRA.exe (Tauri 2, Rust) ─────────────────┐
 │  WebView2: React + TypeScript + Zustand + Plotly              │
-│        │ HTTP + WebSocket, 127.0.0.1:<random port>, token     │
+│        │ HTTP, 127.0.0.1:<random port>, token                 │
 └────────┼──────────────────────────────────────────────────────┘
          ▼
   spectra-engine.exe (PyInstaller, one folder)
@@ -41,7 +41,7 @@
 
 - Simulations run in worker processes, one BLAS thread each, so the API stays responsive.
 - Work is cut in chunks. Between chunks the job reports progress and checks for cancellation.
-- Results stream over a WebSocket: a BER curve fills in while it runs.
+- Results stream over HTTP as one JSON line per update: a BER curve fills in while it runs. A WebSocket would need the token in its address, where it could end up in logs.
 - Sample counts are capped by a setting (default 5 million per run). Above it the request is refused with a clear message.
 
 ## Storage

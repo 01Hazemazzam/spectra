@@ -1,0 +1,86 @@
+"""Local HTTP interface. Validation, access control and display reduction only: no mathematics."""
+
+import hmac
+import os
+import time
+from collections.abc import Callable
+
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import ValidationError
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from .. import __version__
+from ..core import SpectraError, get_max_samples
+from . import spectrum
+
+TAURI_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"]
+
+
+def _readable(errors: list[dict]) -> list[dict]:
+    """Field path and message, without Pydantic's prefixes and echo of the input."""
+    return [
+        {
+            "field": ".".join(str(p) for p in e["loc"] if p != "body"),
+            "message": e["msg"].removeprefix("Value error, "),
+        }
+        for e in errors
+    ]
+
+
+def create_app(token: str, shutdown: Callable[[], None] = lambda: None) -> FastAPI:
+    if len(token) < 16:
+        raise ValueError("The access token must have at least 16 characters.")
+    app = FastAPI(title="SPECTRA engine", version=__version__, docs_url=None, redoc_url=None,
+                  openapi_url=None)  # fmt: skip
+    started = time.monotonic()
+
+    @app.middleware("http")
+    async def require_token(request: Request, call_next):
+        given = request.headers.get("x-spectra-token", "")
+        if not hmac.compare_digest(given.encode(), token.encode()):
+            return JSONResponse({"error": {"message": "Wrong or missing token."}}, 401)
+        return await call_next(request)
+
+    # Added after the token check, so they run before it: a preflight request carries no token.
+    app.add_middleware(
+        CORSMiddleware, allow_origins=TAURI_ORIGINS, allow_methods=["GET", "POST", "DELETE"],
+        allow_headers=["x-spectra-token", "content-type"],
+    )  # fmt: skip
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+
+    @app.exception_handler(SpectraError)
+    async def on_engine_error(_: Request, e: SpectraError):
+        return JSONResponse({"error": {"message": str(e)}}, 422)
+
+    @app.exception_handler(RequestValidationError)
+    @app.exception_handler(ValidationError)
+    async def on_invalid(_: Request, e: RequestValidationError | ValidationError):
+        fields = _readable(e.errors())
+        return JSONResponse({"error": {"message": fields[0]["message"], "fields": fields}}, 422)
+
+    @app.exception_handler(MemoryError)
+    async def on_memory(_: Request, e: MemoryError):
+        message = "Not enough memory for this request. Use fewer samples or averages."
+        return JSONResponse({"error": {"message": message}}, 413)
+
+    @app.get("/health")
+    def health() -> dict:
+        return {
+            "status": "ok",
+            "version": __version__,
+            "pid": os.getpid(),
+            "uptime": time.monotonic() - started,
+            "cpu_count": os.cpu_count(),
+            "max_samples": get_max_samples(),
+        }
+
+    @app.post("/shutdown")
+    def stop() -> dict:
+        shutdown()
+        return {"status": "stopping"}
+
+    app.include_router(spectrum.router)
+    return app
