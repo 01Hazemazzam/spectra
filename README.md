@@ -2,7 +2,9 @@
 
 A Windows desktop workstation for digital signal processing and spectrum analysis. It works offline. Every curve and number on the screen is calculated by its own engine; nothing is drawn for decoration.
 
-> **Status: in development.** The engine and all thirteen workspaces work in the development version. The installer and the MATLAB comparison are not finished. See the [roadmap](documentation/architecture/ROADMAP.md).
+> **Status: version 0.1.0.** All thirteen workspaces, reports and the Windows program work and are tested. Not done yet: the installer was built but not tried on a clean computer, it has no code signature, and the MATLAB scripts have not been run in MATLAB. See the [roadmap](documentation/architecture/ROADMAP.md).
+
+![The Spectrum Analyzer with six generated signals](documentation/images/analyzer.png)
 
 ## What it does
 
@@ -20,6 +22,12 @@ SPECTRA generates its own signals. It does not read an antenna, a microphone or 
 - **Engine:** Python 3.12, NumPy, SciPy, scikit-learn, FastAPI, in `backend/`
 - **Window:** Tauri 2, React, TypeScript, Plotly, in `desktop/`
 - The window starts the engine as a local process. The two talk over `127.0.0.1` with a token that changes on every start. No cloud service is used.
+
+## Install
+
+Build the installer (below) or take `SPECTRA_0.1.0_x64-setup.exe` from whoever built it. It installs for one user and needs no administrator. It has no code signature, so Windows shows a warning first. **The first start can take a minute**, because the virus scanner reads every new file. Later starts take a few seconds.
+
+Experiments are stored as JSON files in `Documents/SPECTRA`.
 
 ## Run the development version
 
@@ -39,7 +47,23 @@ Then open http://127.0.0.1:5173.
 ```sh
 uv run pytest                          # engine: units, integration, comparison with theory
 cd desktop/frontend && npm test        # interface
+node desktop/tests/window.mjs          # the built Windows program, from start to close
 ```
+
+## Build the Windows program
+
+```sh
+uv run pyinstaller packaging/engine.spec --noconfirm --distpath build/engine --workpath build/pyinstaller
+cd desktop && npm install && npm run installer
+```
+
+Needs Rust and either the Visual Studio C++ Build Tools or the tools that `packaging/toolchain.sh` describes. The result is in `desktop/src-tauri/target/release/bundle/nsis`.
+
+## Research files
+
+- [Example experiments](research/experiments/README.md) with their reports, for example the [comparison of equalisers](research/experiments/equalisers.pdf)
+- [Comparison with MATLAB](research/matlab/README.md): scripts and reference data
+- [Speed of the engine](research/benchmarks/README.md)
 
 ## Documentation
 
