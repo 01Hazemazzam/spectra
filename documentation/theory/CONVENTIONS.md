@@ -48,7 +48,7 @@ With window `w` of length `L`, coherent sum `S1 = Σw`, and `S2 = Σw²`:
 - Windows are **periodic** (DFT-even) for spectra and **symmetric** for FIR design.
 - Welch: 50 % overlap by default, mean of the segment periodograms, no detrend unless asked.
 - Spectrogram time stamps are segment centres.
-- Peaks: local maxima above a threshold over the noise floor, refined by a parabola on the dB values of three bins. The parabola is biased for windows other than Gaussian; the bias is bounded in the tests.
+- Peaks: local maxima above a threshold over the noise floor, refined by a parabola on the dB values of three bins. The parabola alone is biased (up to 0.3 dB for Hann), so its known bias for the window in use is tabulated and removed. Maxima that the side lobes of a stronger peak can explain are not reported.
 - Noise floor: median of the PSD bins divided by the median-to-mean factor of a χ² variable with the right number of averages (`ln 2` for one periodogram).
 - Occupied bandwidth: 99 % power by default, 0.5 % removed on each side. Also available: −3 dB width.
 

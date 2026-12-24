@@ -3,16 +3,16 @@
 A box is ticked only when the code exists **and** its tests pass.
 
 ## Phase 1: foundations
-- [ ] Repository, environment, lock file, five planning documents
-- [ ] Core types, validation, random-number policy, sample-count limit
-- [ ] Generators: sine, cosine, square, triangle, sawtooth, chirp, impulse, Gaussian noise, composite; real and I/Q
-- [ ] Tests
+- [x] Repository, environment, lock file, five planning documents
+- [x] Core types, validation, random-number policy, sample-count limit
+- [x] Generators: sine, cosine, square, triangle, sawtooth, chirp, impulse, Gaussian noise, composite; real and I/Q
+- [x] Tests
 
 ## Phase 2: spectrum analysis
-- [ ] FFT/IFFT, power spectrum, PSD, Welch, STFT, spectrogram
-- [ ] Rectangular, Hann, Hamming, Blackman, Kaiser
-- [ ] Peaks, noise floor, bandwidth, resolution, signal power
-- [ ] Tests
+- [x] FFT/IFFT, power spectrum, PSD, Welch, STFT, spectrogram
+- [x] Rectangular, Hann, Hamming, Blackman, Kaiser
+- [x] Peaks, noise floor, bandwidth, resolution, signal power
+- [x] Tests
 
 ## Phase 3: filters
 - [ ] Window FIR and Butterworth, Chebyshev I/II, elliptic; low, high, band-pass, band-stop, notch
