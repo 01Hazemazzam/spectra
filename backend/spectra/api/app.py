@@ -16,7 +16,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from .. import __version__
 from ..core import SpectraError, get_max_samples
 from ..jobs import JobManager
-from . import jobs, spectrum
+from . import jobs, labs, spectrum
 
 TAURI_ORIGINS = ["http://tauri.localhost", "https://tauri.localhost", "tauri://localhost"]
 
@@ -80,6 +80,12 @@ def create_app(
         message = "Not enough memory for this request. Use fewer samples or averages."
         return JSONResponse({"error": {"message": message}}, 413)
 
+    @app.exception_handler(Exception)
+    async def on_bug(_: Request, e: Exception):
+        # Starlette still logs the traceback. The user learns that it is not their input.
+        message = f"Internal error in the engine ({type(e).__name__}). Please report it."
+        return JSONResponse({"error": {"message": message}}, 500)
+
     @app.get("/health")
     def health() -> dict:
         return {
@@ -97,6 +103,6 @@ def create_app(
         shutdown()
         return {"status": "stopping"}
 
-    for part in (spectrum, jobs):
+    for part in (spectrum, jobs, labs):
         app.include_router(part.router)
     return app

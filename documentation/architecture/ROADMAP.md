@@ -39,7 +39,8 @@ A box is ticked only when the code exists **and** its tests pass.
 
 ## Phase 7: desktop application
 - [x] API foundation: token, errors, display reduction, background jobs with progress, partial curves and cancel
-- [ ] API endpoints for the other workspaces
+- [x] API for the laboratories (`/labs/<name>`): plots with units, zoom into full data, CSV of every point
+- [ ] API for settings, experiments and the trained classifier
 - [x] Packaged engine: starts, runs studies in worker processes, stops, leaves nothing behind (same tests as the source: set `SPECTRA_ENGINE_EXE`)
 - [ ] Minimal Tauri window that starts and stops the packaged engine (needs Rust and the C++ Build Tools)
 - [ ] Spectrum Analyzer design approved by the owner (built and reviewed once; screenshots sent, no answer yet)

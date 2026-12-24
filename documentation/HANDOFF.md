@@ -34,7 +34,9 @@ computer (2026-12-24). Import `spectra` before `numpy` in every entry point and 
 | `experiments.catalog` | `STUDIES`: every long study by name, as used by jobs and experiments |
 | `jobs` | `JobManager`: one study at a time in the background, worker processes, cancel |
 | `scene`, `analyzer` | what the live analyser measures, and the measurement |
-| `api` | `create_app`; `/spectrum/sweep`, `/jobs`, `/health`, `/shutdown` |
+| `labs` | `LABS`: one short computation per workspace, returning `Lines`, `Points`, `Eye` and readings |
+| `api` | `create_app`; `/spectrum/sweep`, `/labs/<name>`, `/labs/<name>/table.csv`, `/jobs`, `/health`, `/shutdown` |
+| `selfcheck` | `spectra-engine --self-check`: does this installation work? |
 
 All `*Spec` and `*Config` classes are Pydantic models: they validate, explain errors in plain
 words, and go straight to JSON for the API and the experiment records.
@@ -49,8 +51,9 @@ words, and go straight to JSON for the API and the experiment records.
 
 ## Next in Phase 7
 
-1. API endpoints for the remaining modules.
+1. API for settings, experiments and using the trained classifier.
 2. Page registry, job store with progress and cancel, shared plot frame.
 3. The other workspaces, in batches.
-4. Packaged engine (PyInstaller, onedir), then Tauri. Rust and the Microsoft C++ Build Tools are
+4. Tauri around the packaged engine. The engine package itself works: build it with the command
+   at the top of `packaging/engine.spec`, test it with `SPECTRA_ENGINE_EXE` set. Rust and the Microsoft C++ Build Tools are
    not installed; that needs the owner's approval.
