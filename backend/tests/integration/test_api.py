@@ -80,7 +80,9 @@ def test_display_reduction_keeps_extremes():
 
 
 # Set this to build/engine/spectra-engine/spectra-engine.exe to test the packaged program instead.
-PACKAGED = os.environ.get("SPECTRA_ENGINE_EXE")
+PACKAGED = os.environ.get("SPECTRA_ENGINE_EXE") and os.path.abspath(
+    os.environ["SPECTRA_ENGINE_EXE"]
+)
 ENGINE = [PACKAGED] if PACKAGED else [sys.executable, "-m", "spectra.api"]
 DATA = tempfile.TemporaryDirectory(prefix="spectra-test-", ignore_cleanup_errors=True)
 
