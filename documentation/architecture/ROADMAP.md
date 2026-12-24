@@ -33,9 +33,9 @@ A box is ticked only when the code exists **and** its tests pass.
 - [x] Tests
 
 ## Phase 6: receiver
-- [ ] Frame and preamble, detection, coarse frequency correction
-- [ ] Matched filter, timing recovery, carrier recovery, channel estimation, ZF and MMSE equalisers, bit recovery
-- [ ] Tests, including "the receiver never sees the answer"
+- [x] Frame and preamble, detection, coarse frequency correction
+- [x] Matched filter, timing recovery, carrier recovery, channel estimation, ZF and MMSE equalisers, bit recovery
+- [x] Tests, including "the receiver never sees the answer"
 
 ## Phase 7: desktop application
 - [ ] API, jobs, progress, cancel, downsampling
