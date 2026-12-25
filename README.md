@@ -2,7 +2,7 @@
 
 A Windows desktop workstation for digital signal processing and spectrum analysis. It works offline. Every curve and number on the screen is calculated by its own engine; nothing is drawn for decoration.
 
-> **Status: version 0.1.0.** All thirteen workspaces, reports and the Windows program work and are tested. Not done yet: the installer was built but not tried on a clean computer, it has no code signature, and the MATLAB scripts have not been run in MATLAB. See the [roadmap](documentation/architecture/ROADMAP.md).
+> **Status: version 0.1.0.** All thirteen workspaces, reports and the Windows program work and are tested. Not done yet: the installer works on the development computer but was not tried on a clean one, it has no code signature, and the MATLAB scripts have not been run in MATLAB. See the [roadmap](documentation/architecture/ROADMAP.md).
 
 ![The Spectrum Analyzer with six generated signals](documentation/images/analyzer.png)
 

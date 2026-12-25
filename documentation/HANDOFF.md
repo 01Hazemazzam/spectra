@@ -2,7 +2,8 @@
 
 Read this first, then `theory/CONVENTIONS.md`. The checklist is `architecture/ROADMAP.md`.
 
-- Branches: `main` holds the finished version 0.1.0, `build/engine` is the working branch. Private repository: `01Hazemazzam/spectra`.
+- Branches: `main` holds the finished version 0.1.0, `build/engine` is the working branch. Public repository: `01Hazemazzam/spectra`.
+- Known flaws in the Spectrum Analyzer: a new *Center* is ignored at full span, and typed right after *Span* it still uses the old span.
 - All 13 workspaces, the experiment store, reports, documentation, MATLAB files and the Windows program exist.
 - See it in a browser: `cd desktop/frontend && npm run dev`, then http://127.0.0.1:5173. This starts the engine too. Its experiments go to `build/dev-data`, not to the real data folder.
 
